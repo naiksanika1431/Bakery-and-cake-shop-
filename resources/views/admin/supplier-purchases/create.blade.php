@@ -5,6 +5,19 @@
 
 @section('content')
 
+@php
+    $productOptions = $variants->map(function ($variant) {
+        return [
+            'id' => $variant->id,
+            'label' => ($variant->product->name ?? 'Product')
+                . ' - ' . $variant->variant_name
+                . ($variant->sku ? ' (' . $variant->sku . ')' : '')
+                . ($variant->unit ? ' - ' . $variant->unit->name : ''),
+            'cost' => (float) ($variant->cost_price ?? 0),
+        ];
+    })->values();
+@endphp
+
 <style>
     .purchase-create {
         --brown: #4A2616;
@@ -358,16 +371,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     let itemIndex = 1;
 
-    const productOptions = @json($variants->map(function ($variant) {
-        return [
-            'id' => $variant->id,
-            'label' => ($variant->product->name ?? 'Product')
-                . ' - ' . $variant->variant_name
-                . ($variant->sku ? ' (' . $variant->sku . ')' : '')
-                . ($variant->unit ? ' - ' . $variant->unit->name : ''),
-            'cost' => (float) ($variant->cost_price ?? 0),
-        ];
-    })->values());
+    const productOptions = @json($productOptions);
 
     function createRow(index) {
         const row = document.createElement('tr');

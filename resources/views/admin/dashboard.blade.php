@@ -217,6 +217,18 @@
     }
     .sb-link-all:hover { background: var(--sb-choc); color: #fff; transform: translateY(-2px); }
 
+
+    /* ---------- Dynamic sales chart ---------- */
+    .sb-chart-wrap {
+        position: relative;
+        width: 100%;
+        min-height: 280px;
+    }
+    .sb-chart-wrap canvas {
+        display: block;
+        width: 100%;
+        height: 280px;
+    }
     @media (max-width: 575.98px) {
         .sb { padding: 14px; border-radius: 18px; }
         .sb-hero { padding: 44px 24px; }
@@ -241,7 +253,7 @@
             <h2>Good day,
                 <em>{{ auth()->user()->name ?? 'Baker' }}.</em>
             </h2>
-            <p>Deliciously handcrafted cakes and treats. Here is how your branch is doing today.</p>
+            <p>Deliciously handcrafted cakes and treats. Here is how {{ $dashboardScope }} is doing today.</p>
         </div>
         <div class="sb-date">
             <i class="bi bi-calendar3"></i>{{ now()->format('l, d F Y') }}
@@ -257,10 +269,10 @@
                     <span class="sb-stat-icon"><i class="bi bi-currency-rupee"></i></span>
                     <span class="sb-stat-label">Today's Sales</span>
                 </div>
-                <p class="sb-stat-value">₹0</p>
+                <p class="sb-stat-value">&#8377;{{ number_format($todaySales, 2) }}</p>
                 <div class="sb-stat-foot">
-                    <a href="#">View sales</a>
-                    <a href="#" class="sb-round" aria-label="View sales"><i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('admin.pos.sales') }}">View sales</a>
+                    <a href="{{ route('admin.pos.sales') }}" class="sb-round" aria-label="View sales"><i class="bi bi-arrow-right"></i></a>
                 </div>
             </div>
         </div>
@@ -271,10 +283,10 @@
                     <span class="sb-stat-icon"><i class="bi bi-cart-check"></i></span>
                     <span class="sb-stat-label">Today's Orders</span>
                 </div>
-                <p class="sb-stat-value">0</p>
+                <p class="sb-stat-value">{{ number_format($todayOrders) }}</p>
                 <div class="sb-stat-foot">
-                    <a href="#">View orders</a>
-                    <a href="#" class="sb-round" aria-label="View orders"><i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('admin.orders.index') }}">View orders</a>
+                    <a href="{{ route('admin.orders.index') }}" class="sb-round" aria-label="View orders"><i class="bi bi-arrow-right"></i></a>
                 </div>
             </div>
         </div>
@@ -285,10 +297,10 @@
                     <span class="sb-stat-icon"><i class="bi bi-people"></i></span>
                     <span class="sb-stat-label">Total Customers</span>
                 </div>
-                <p class="sb-stat-value">0</p>
+                <p class="sb-stat-value">{{ number_format($totalCustomers) }}</p>
                 <div class="sb-stat-foot">
-                    <a href="#">View customers</a>
-                    <a href="#" class="sb-round" aria-label="View customers"><i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('admin.customers.index') }}">View customers</a>
+                    <a href="{{ route('admin.customers.index') }}" class="sb-round" aria-label="View customers"><i class="bi bi-arrow-right"></i></a>
                 </div>
             </div>
         </div>
@@ -299,10 +311,10 @@
                     <span class="sb-stat-icon"><i class="bi bi-exclamation-triangle"></i></span>
                     <span class="sb-stat-label">Low Stock Products</span>
                 </div>
-                <p class="sb-stat-value">0</p>
+                <p class="sb-stat-value">{{ number_format($lowStockProducts) }}</p>
                 <div class="sb-stat-foot">
-                    <a href="#">Check inventory</a>
-                    <a href="#" class="sb-round" aria-label="Check inventory"><i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('admin.stock.index') }}">Check inventory</a>
+                    <a href="{{ route('admin.stock.index') }}" class="sb-round" aria-label="Check inventory"><i class="bi bi-arrow-right"></i></a>
                 </div>
             </div>
         </div>
@@ -317,16 +329,17 @@
                 <div class="sb-panel-head">
                     <h3>Sales Overview</h3>
                     <div class="sb-tabs" role="tablist" aria-label="Sales period">
-                        <button type="button" class="active">Daily</button>
-                        <button type="button">Weekly</button>
-                        <button type="button">Monthly</button>
+                        <button type="button" class="active" data-period="daily">Daily</button>
+                        <button type="button" data-period="weekly">Weekly</button>
+                        <button type="button" data-period="monthly">Monthly</button>
                     </div>
                 </div>
                 <div class="sb-panel-body">
-                    <div class="sb-empty">
-                        <div class="sb-empty-icon"><i class="bi bi-bar-chart-line"></i></div>
-                        <h5>No sales to chart yet</h5>
-                        <p>Your daily, weekly and monthly sales analytics will appear here once billing begins.</p>
+                    <div class="sb-chart-wrap">
+                        <canvas id="salesChart" aria-label="Sales overview chart"></canvas>
+                        <p id="salesChartEmpty" class="text-center mt-3 mb-0" style="color:var(--sb-muted);display:none;">
+                            No recorded sales for this period yet.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -340,25 +353,25 @@
                 </div>
                 <div class="sb-panel-body">
 
-                    <a href="{{ route('admin.products.index') }}" class="sb-tile pink">
+                    <a href="{{ route('admin.products.create') }}" class="sb-tile pink">
                         <span class="ico"><i class="bi bi-plus-circle"></i></span>
                         <span class="txt"><strong>Add New Product</strong><small>Browse and manage bakery products</small></span>
                         <span class="sb-round"><i class="bi bi-arrow-right"></i></span>
                     </a>
 
-                    <a href="#" class="sb-tile beige">
+                    <a href="{{ route('admin.pos.index') }}" class="sb-tile beige">
                         <span class="ico"><i class="bi bi-receipt"></i></span>
                         <span class="txt"><strong>Open POS Billing</strong><small>Counter sales and invoices</small></span>
                         <span class="sb-round"><i class="bi bi-arrow-right"></i></span>
                     </a>
 
-                    <a href="#" class="sb-tile lilac">
+                    <a href="{{ route('admin.orders.create') }}" class="sb-tile lilac">
                         <span class="ico"><i class="bi bi-box-seam"></i></span>
-                        <span class="txt"><strong>Add New Product</strong><small>Cakes, pastries and breads</small></span>
+                        <span class="txt"><strong>Create New Order</strong><small>Record a customer bakery order</small></span>
                         <span class="sb-round"><i class="bi bi-arrow-right"></i></span>
                     </a>
 
-                    <a href="#" class="sb-tile peach">
+                    <a href="{{ route('admin.supplier-purchases.create') }}" class="sb-tile peach">
                         <span class="ico"><i class="bi bi-cart-plus"></i></span>
                         <span class="txt"><strong>Add Purchase</strong><small>Flour, cream and packaging</small></span>
                         <span class="sb-round"><i class="bi bi-arrow-right"></i></span>
@@ -374,7 +387,7 @@
     <div class="sb-panel mt-3">
         <div class="sb-panel-head">
             <h3>Recent Orders</h3>
-            <a href="#" class="sb-link-all">View all orders</a>
+            <a href="{{ route('admin.orders.index') }}" class="sb-link-all">View all orders</a>
         </div>
 
         <div class="table-responsive">
@@ -422,7 +435,7 @@
     <div class="sb-panel mt-3">
         <div class="sb-panel-head">
             <h3>Top Selling Products</h3>
-            <a href="#" class="sb-link-all">View all products</a>
+            <a href="{{ route('admin.products.index') }}" class="sb-link-all">View all products</a>
         </div>
 
         <div class="table-responsive">
@@ -437,15 +450,24 @@
                 </thead>
 
                 <tbody>
-                    <tr>
-                        <td colspan="4">
-                            <div class="sb-empty">
-                                <div class="sb-empty-icon"><i class="bi bi-cake2"></i></div>
-                                <h5>No product sales yet</h5>
-                                <p>Your best-selling cakes, pastries and breads will be ranked here.</p>
-                            </div>
-                        </td>
-                    </tr>
+                    @forelse($topSellingProducts as $product)
+                        <tr>
+                            <td class="fw-semibold">{{ $product->product_name }}</td>
+                            <td>{{ $product->category_name }}</td>
+                            <td>{{ number_format((float) $product->units_sold, 3) }}</td>
+                            <td class="fw-semibold">&#8377;{{ number_format((float) $product->total_revenue, 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4">
+                                <div class="sb-empty">
+                                    <div class="sb-empty-icon"><i class="bi bi-cake2"></i></div>
+                                    <h5>No product sales yet</h5>
+                                    <p>Your best-selling cakes, pastries and breads will be ranked here.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
@@ -453,4 +475,120 @@
 
 </div>
 
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const canvas = document.getElementById('salesChart');
+    if (!canvas) return;
+
+    const chartData = @json($salesChart);
+    const buttons = document.querySelectorAll('.sb-tabs button[data-period]');
+    const emptyMessage = document.getElementById('salesChartEmpty');
+    const context = canvas.getContext('2d');
+
+    let currentPeriod = 'daily';
+
+    function drawSalesChart(period) {
+        const data = chartData[period];
+        if (!data) return;
+
+        const labels = data.labels || [];
+        const values = (data.values || []).map(Number);
+        const hasSales = values.some(value => value > 0);
+
+        emptyMessage.style.display = hasSales ? 'none' : 'block';
+
+        const width = canvas.clientWidth || 600;
+        const height = 280;
+        const ratio = window.devicePixelRatio || 1;
+
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.clearRect(0, 0, width, height);
+
+        const left = 65;
+        const right = 18;
+        const top = 18;
+        const bottom = 42;
+        const chartWidth = width - left - right;
+        const chartHeight = height - top - bottom;
+        const maxValue = Math.max(...values, 100);
+        const step = maxValue / 4;
+
+        context.font = '12px DM Sans, sans-serif';
+        context.textAlign = 'right';
+        context.textBaseline = 'middle';
+
+        for (let i = 0; i <= 4; i++) {
+            const y = top + chartHeight - (i / 4) * chartHeight;
+            const value = step * i;
+
+            context.beginPath();
+            context.strokeStyle = '#D9C8B7';
+            context.lineWidth = 1;
+            context.moveTo(left, y);
+            context.lineTo(width - right, y);
+            context.stroke();
+
+            context.fillStyle = '#85705F';
+            context.fillText(
+                value >= 1000 ? (value / 1000).toFixed(1) + 'k' : value.toFixed(0),
+                left - 10,
+                y
+            );
+        }
+
+        if (values.length === 0) return;
+
+        const points = values.map((value, index) => ({
+            x: left + (values.length === 1 ? chartWidth / 2 : index * chartWidth / (values.length - 1)),
+            y: top + chartHeight - (value / (maxValue * 1.15)) * chartHeight
+        }));
+
+        context.beginPath();
+        context.strokeStyle = '#6B3A24';
+        context.lineWidth = 3;
+        context.lineJoin = 'round';
+
+        points.forEach((point, index) => {
+            if (index === 0) context.moveTo(point.x, point.y);
+            else context.lineTo(point.x, point.y);
+        });
+        context.stroke();
+
+        points.forEach(point => {
+            context.beginPath();
+            context.fillStyle = '#4A2616';
+            context.arc(point.x, point.y, 4, 0, Math.PI * 2);
+            context.fill();
+        });
+
+        context.fillStyle = '#85705F';
+        context.textAlign = 'center';
+        context.textBaseline = 'top';
+
+        const labelEvery = Math.max(1, Math.ceil(labels.length / 7));
+        labels.forEach((label, index) => {
+            if (index % labelEvery === 0 || index === labels.length - 1) {
+                context.fillText(label, points[index].x, height - 29);
+            }
+        });
+    }
+
+    buttons.forEach(button => {
+        button.addEventListener('click', function () {
+            currentPeriod = this.dataset.period;
+
+            buttons.forEach(item => item.classList.remove('active'));
+            this.classList.add('active');
+
+            drawSalesChart(currentPeriod);
+        });
+    });
+
+    drawSalesChart(currentPeriod);
+    window.addEventListener('resize', () => drawSalesChart(currentPeriod));
+});
+</script>
 @endsection

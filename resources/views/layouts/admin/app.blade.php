@@ -614,21 +614,14 @@
                             </li>
 
                             <li class="nav-item">
-                                <a href="#" class="nav-link">
-                                    <i class="nav-icon bi bi-circle-fill"></i>
+                                <a href="{{ route('admin.stock.wastage') }}"
+                                   class="nav-link {{ request()->routeIs('admin.stock.wastage*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-trash3"></i>
                                     <p>Wastage Management</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="#" class="nav-link">
-                                    <i class="nav-icon bi bi-circle-fill"></i>
-                                    <p>Inventory Reports</p>
                                 </a>
                             </li>
                         </ul>
                     </li>
-
                     <!-- 5. PURCHASE MANAGEMENT -->
                     <li class="nav-header">Purchase management</li>
 
@@ -648,7 +641,18 @@
                         </a>
                     </li>
 
-                    <!-- 6. STAFF & FINANCE -->
+                    <!-- 6. PRODUCTION & RECIPES -->
+                    <li class="nav-header">Production &amp; recipes</li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('admin.recipes.index') }}"
+                           class="nav-link {{ request()->routeIs('admin.recipes.*') ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-journal-richtext"></i>
+                            <p>Recipe Management</p>
+                        </a>
+                    </li>
+
+                    <!-- 7. STAFF & FINANCE -->
                     <li class="nav-header">Staff &amp; finance</li>
 
                     <li class="nav-item">
@@ -677,7 +681,8 @@
                     </li>
 
                     <li class="nav-item">
-    <a href="#" class="nav-link">
+    <a href="{{ route('admin.recipes.index') }}"
+       class="nav-link {{ request()->routeIs('admin.recipes.*') ? 'active' : '' }}">
         <i class="nav-icon bi bi-journal-richtext"></i>
         <p>Recipes</p>
     </a>

@@ -22,6 +22,9 @@ use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\SupplierPurchaseController;
 use App\Http\Controllers\Admin\CustomCakeOrderController;
 use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\RecipeController;
+use App\Http\Controllers\Admin\WastageController;
+use App\Http\Controllers\Admin\DashboardController;
 // ==========================================
 // ADMIN / STAFF AUTHENTICATION
 // ==========================================
@@ -60,9 +63,7 @@ Route::prefix('admin')
     ->group(function () {
 
         // Admin Dashboard
-        Route::get('/dashboard', function () {
-            return view('admin.dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // STOCK MANAGEMENT - READ ONLY OVERVIEW
         Route::get('/stock', [StockController::class, 'index'])
@@ -118,7 +119,16 @@ Route::put('/raw-materials/{id}', [RawMaterialController::class, 'update'])
 
 
         // ==========================================
-        // ORDER MANAGEMENT
+        // WASTAGE MANAGEMENT
+Route::get('/wastage', [WastageController::class, 'index'])
+    ->name('stock.wastage');
+
+Route::post('/wastage', [WastageController::class, 'store'])
+    ->name('stock.wastage.store');
+
+Route::get('/wastage/{wastage}', [WastageController::class, 'show'])
+    ->name('stock.wastage.show');
+// ORDER MANAGEMENT
         // ==========================================
 
         Route::resource('orders', OrderController::class);
@@ -247,6 +257,18 @@ Route::prefix('supplier-purchases')
         // ==========================================
 
         Route::resource('employees', EmployeeController::class);
+
+        // ==========================================
+        // RECIPE MANAGEMENT
+        // ==========================================
+
+        Route::get('/recipes/batch-calculator', [RecipeController::class, 'batchCalculator'])
+            ->name('recipes.batch-calculator');
+
+        Route::get('/recipes/{recipe}/versions', [RecipeController::class, 'versionHistory'])
+            ->name('recipes.versions');
+
+        Route::resource('recipes', RecipeController::class);
         // ADMIN PROFILE
         Route::get('/profile', [\App\Http\Controllers\Admin\AdminProfileController::class, 'edit'])
             ->name('profile.edit');
