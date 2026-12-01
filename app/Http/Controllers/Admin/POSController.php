@@ -4,22 +4,26 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\BranchProduct;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Order;
-use App\Models\OrderItem;
-use App\Models\Payment;
+use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\StockMovement;
+use App\Services\LowStockAlertService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use App\Models\Product;
-use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class POSController extends Controller
 {
-    public function index()
+    /**
+     * Display POS with inventory belonging to the selected branch.
+     */
+    public function index(Request $request)
     {
         $user = auth()->user();
 
@@ -33,9 +37,44 @@ class POSController extends Controller
 
         abort_unless($company, 404, 'No active company found.');
 
-        // POS currently operates at company level without branch selection.
+        $isSuperAdmin = $user?->role?->role_code === 'super_admin';
+
+        $branches = collect();
         $branch = null;
-        $catalogPreview = true;
+
+        if ($isSuperAdmin) {
+            $branches = Branch::where('company_id', $company->id)
+                ->where('is_active', true)
+                ->orderBy('branch_name')
+                ->get();
+
+            $requestedBranchId = $request->query('branch_id');
+
+            if ($requestedBranchId) {
+                $branch = $branches->firstWhere(
+                    'id',
+                    (int) $requestedBranchId
+                );
+            }
+
+            if (!$branch && $user?->branch_id) {
+                $branch = $branches->firstWhere(
+                    'id',
+                    (int) $user->branch_id
+                );
+            }
+
+            if (!$branch) {
+                $branch = $branches->first();
+            }
+        } else {
+            $branch = Branch::where('company_id', $company->id)
+                ->where('is_active', true)
+                ->whereKey($user?->branch_id)
+                ->first();
+        }
+
+        $catalogPreview = !$branch;
 
         $customers = Customer::where('company_id', $company->id)
             ->where('is_active', true)
@@ -47,25 +86,38 @@ class POSController extends Controller
             ->orderBy('name')
             ->get();
 
-        $products = Product::with([
-            'category',
-            'productVariants.unit',
-        ])
-            ->where('company_id', $company->id)
-            ->where('status', 'active')
-            ->whereHas('productVariants')
-            ->orderBy('name')
-            ->get();
+        $products = collect();
+
+        if ($branch) {
+            $products = Product::with([
+                'category',
+                'productVariants.unit',
+                'productVariants.branchProducts' => function ($query) use ($branch) {
+                    $query->where('branch_id', $branch->id);
+                },
+            ])
+                ->where('company_id', $company->id)
+                ->where('product_type', 'finished_good')
+                ->where('status', 'active')
+                ->whereHas('productVariants.branchProducts', function ($query) use ($branch) {
+                    $query->where('branch_id', $branch->id);
+                })
+                ->orderBy('name')
+                ->get();
+        }
 
         return view('admin.pos.index', compact(
             'company',
             'branch',
+            'branches',
+            'isSuperAdmin',
             'customers',
             'categories',
             'products',
             'catalogPreview'
         ));
     }
+
     /**
      * Create a new walk-in customer.
      */
@@ -97,16 +149,19 @@ class POSController extends Controller
 
         $user = auth()->user();
 
-$companyId = $user?->company_id
-    ?? Company::where('is_active', true)->value('id');
+        $companyId = $user?->company_id
+            ?? Company::where('is_active', true)->value('id');
 
-$company = Company::whereKey($companyId)
-    ->where('is_active', true)
-    ->first();
+        $company = Company::whereKey($companyId)
+            ->where('is_active', true)
+            ->first();
 
-abort_unless($company, 403, 'No active company is available to create customers.');
+        abort_unless(
+            $company,
+            403,
+            'No active company is available to create customers.'
+        );
 
-        // Generate a customer code.
         $customerCode = 'CUS-' . strtoupper(Str::random(8));
 
         $customer = Customer::create([
@@ -133,12 +188,13 @@ abort_unless($company, 403, 'No active company is available to create customers.
     }
 
     /**
-     * Create a POS order and record manually received payments.
-     * POS currently operates at company level without branch inventory.
+     * Create a POS order, deduct branch stock and record payments.
      */
     public function checkout(Request $request)
     {
         $validated = $request->validate([
+            'branch_id' => ['nullable', 'integer'],
+
             'items' => ['required', 'array', 'min:1'],
             'items.*.variant_id' => ['required', 'integer', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999'],
@@ -171,7 +227,39 @@ abort_unless($company, 403, 'No active company is available to create customers.
                 ->orderBy('id')
                 ->first();
 
-        abort_unless($company, 403, 'No active company is available for checkout.');
+        abort_unless(
+            $company,
+            403,
+            'No active company is available for checkout.'
+        );
+
+        /*
+         * Super Admin must submit the selected branch.
+         * Other staff must use their own assigned branch.
+         */
+        $isSuperAdmin = $user?->role?->role_code === 'super_admin';
+
+        if ($isSuperAdmin) {
+            if (empty($validated['branch_id'])) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'Please select a branch before checkout.',
+                ]);
+            }
+
+            $branch = Branch::where('company_id', $company->id)
+                ->where('is_active', true)
+                ->find($validated['branch_id']);
+        } else {
+            $branch = Branch::where('company_id', $company->id)
+                ->where('is_active', true)
+                ->find($user?->branch_id);
+        }
+
+        if (!$branch) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'No valid active branch is assigned or selected. Please select an active branch.',
+            ]);
+        }
 
         if (
             $validated['discount_type'] === 'percentage' &&
@@ -205,36 +293,74 @@ abort_unless($company, 403, 'No active company is available to create customers.
             ->whereIn('id', $variantIds)
             ->whereHas('product', function ($query) use ($company) {
                 $query->where('company_id', $company->id)
-                    ->where('status', 'active');
+                    ->where('status', 'active')
+                    ->where('product_type', 'finished_good');
             })
             ->get()
             ->keyBy('id');
 
         if ($variants->count() !== $variantIds->count()) {
             throw ValidationException::withMessages([
-                'items' => 'One or more selected products are unavailable.',
+                'items' => 'One or more selected finished products are unavailable.',
             ]);
         }
 
         return DB::transaction(function () use (
             $validated,
             $company,
+            $branch,
             $customer,
-            $variants
+            $variants,
+            $user
         ) {
             $items = [];
             $subtotalCents = 0;
 
+            /*
+             * Lock each branch inventory record before calculating
+             * the bill. This prevents two POS users selling the
+             * same remaining stock simultaneously.
+             */
             foreach ($validated['items'] as $requestedItem) {
                 $variant = $variants->get($requestedItem['variant_id']);
                 $product = $variant->product;
-
                 $quantity = (float) $requestedItem['quantity'];
-                $unitPrice = (float) $variant->default_selling_price;
+
+                $branchProduct = BranchProduct::where(
+                    'branch_id',
+                    $branch->id
+                )
+                    ->where('product_variant_id', $variant->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$branchProduct) {
+                    throw ValidationException::withMessages([
+                        'items' => $product->name . ' is not configured for this branch.',
+                    ]);
+                }
+
+                if (!$branchProduct->is_enabled || !$branchProduct->is_available) {
+                    throw ValidationException::withMessages([
+                        'items' => $product->name . ' is disabled or unavailable at this branch.',
+                    ]);
+                }
+
+                $availableStock = (float) $branchProduct->stock_quantity;
+
+                if ($availableStock <= 0 || $availableStock < $quantity) {
+                    throw ValidationException::withMessages([
+                        'items' => $product->name
+                            . ' has insufficient stock. Available: '
+                            . number_format($availableStock, 3),
+                    ]);
+                }
+
+                $unitPrice = (float) $branchProduct->selling_price;
 
                 if (!is_finite($unitPrice) || $unitPrice < 0) {
                     throw ValidationException::withMessages([
-                        'items' => 'A selected product has an invalid selling price.',
+                        'items' => $product->name . ' has an invalid branch selling price.',
                     ]);
                 }
 
@@ -243,6 +369,7 @@ abort_unless($company, 403, 'No active company is available to create customers.
                 $items[] = [
                     'variant' => $variant,
                     'product' => $product,
+                    'branch_product' => $branchProduct,
                     'quantity' => $quantity,
                     'unit_price' => $unitPrice,
                     'gross_cents' => $grossCents,
@@ -436,7 +563,7 @@ abort_unless($company, 403, 'No active company is available to create customers.
 
             $order = Order::create([
                 'company_id' => $company->id,
-                'branch_id' => null,
+                'branch_id' => $branch->id,
                 'customer_id' => $customer?->id,
                 'order_number' => $orderNumber,
                 'customer_name' => $customer?->name
@@ -476,10 +603,42 @@ abort_unless($company, 403, 'No active company is available to create customers.
                 ]);
             }
 
+            /*
+             * Deduct stock only after the order and its items have
+             * been created successfully. Everything remains inside
+             * the same transaction.
+             */
+            $lowStockAlertService = app(LowStockAlertService::class);
+
+            foreach ($items as $item) {
+                /** @var BranchProduct $branchProduct */
+                $branchProduct = $item['branch_product'];
+
+                $stockBefore = (float) $branchProduct->stock_quantity;
+                $stockAfter = round($stockBefore - $item['quantity'], 3);
+
+                $branchProduct->stock_quantity = $stockAfter;
+                $branchProduct->save();
+
+                StockMovement::create([
+                    'branch_product_id' => $branchProduct->id,
+                    'movement_type' => 'sale_out',
+                    'quantity' => $item['quantity'],
+                    'stock_before' => $stockBefore,
+                    'stock_after' => $stockAfter,
+                    'reference_type' => 'order',
+                    'reference_id' => $order->id,
+                    'notes' => 'POS sale ' . $orderNumber,
+                    'user_id' => $user?->id,
+                ]);
+
+                $lowStockAlertService->sync($branchProduct);
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'POS sale completed successfully.',
-            'invoice_url' => route('admin.pos.invoice', $order->id),
+                'invoice_url' => route('admin.pos.invoice', $order->id),
                 'order' => [
                     'id' => $order->id,
                     'order_number' => $order->order_number,
@@ -492,8 +651,12 @@ abort_unless($company, 403, 'No active company is available to create customers.
                     'amount_due' => ($grandTotalCents - $totalPaidCents) / 100,
                 ],
             ], 201);
-        });
+        }, 3);
     }
+
+    /**
+     * Display a POS invoice.
+     */
     public function invoice($orderId)
     {
         $user = auth()->user();
@@ -508,17 +671,27 @@ abort_unless($company, 403, 'No active company is available to create customers.
 
         abort_unless($company, 404, 'No active company found.');
 
-        $order = Order::with([
+        $query = Order::with([
             'company',
             'items',
             'payments',
             'customer',
+            'branch',
         ])
             ->where('company_id', $company->id)
-            ->findOrFail($orderId);
+            ->where('order_type', 'pos');
+
+        $isSuperAdmin = $user?->role?->role_code === 'super_admin';
+
+        if (!$isSuperAdmin) {
+            $query->where('branch_id', $user?->branch_id);
+        }
+
+        $order = $query->findOrFail($orderId);
 
         return view('admin.pos.invoice', compact('order'));
     }
+
     public function newBill()
     {
         return view('admin.pos.new-bill');
@@ -539,8 +712,3 @@ abort_unless($company, 403, 'No active company is available to create customers.
         return view('admin.pos.settings');
     }
 }
-
-
-
-
-

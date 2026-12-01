@@ -3,7 +3,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Customer\ShopController;
+use App\Http\Controllers\Customer\CartController;
 use App\Http\Controllers\Customer\CustomerAuthController;
+use App\Http\Controllers\Customer\CustomerOrderController;
 use App\Http\Controllers\Customer\CustomCakeOrderController as CustomerCustomCakeOrderController;
 
 use App\Http\Controllers\Admin\CategoryController;
@@ -23,6 +25,7 @@ use App\Http\Controllers\Admin\SupplierPurchaseController;
 use App\Http\Controllers\Admin\CustomCakeOrderController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\RecipeController;
+use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\WastageController;
 use App\Http\Controllers\Admin\DashboardController;
 // ==========================================
@@ -90,15 +93,11 @@ Route::get('/stock-ledger', [StockLedgerController::class, 'index'])
 // FINISHED GOODS STOCK
 Route::get('/finished-goods', [FinishedGoodsController::class, 'index'])
     ->name('stock.finished-goods');
-Route::post('/finished-goods/adjustments', [FinishedGoodsController::class, 'storeAdjustment'])
-    ->name('stock.finished-goods.adjustments.store');
 
-Route::post('/finished-goods/adjustments/{adjustment}/approve', [FinishedGoodsController::class, 'approveAdjustment'])
-    ->name('stock.finished-goods.adjustments.approve');
+Route::post('/finished-goods/save-stock', [FinishedGoodsController::class, 'saveStock'])
+    ->name('stock.finished-goods.save');
 
-Route::post('/finished-goods/adjustments/{adjustment}/reject', [FinishedGoodsController::class, 'rejectAdjustment'])
-    ->name('stock.finished-goods.adjustments.reject');
-// RAW MATERIAL MANAGEMENT
+// RAW MATERIAL MANAGEMENT// RAW MATERIAL MANAGEMENT
 Route::get('/raw-materials', [RawMaterialController::class, 'index'])
     ->name('stock.raw-materials');
 
@@ -269,6 +268,41 @@ Route::prefix('supplier-purchases')
             ->name('recipes.versions');
 
         Route::resource('recipes', RecipeController::class);
+        // ==========================================
+        // COUPON MANAGEMENT
+        // ==========================================
+
+        Route::get('/coupons', [CouponController::class, 'index'])
+            ->middleware('permission:coupons.view')
+            ->name('coupons.index');
+
+        Route::get('/coupons/create', [CouponController::class, 'create'])
+            ->middleware('permission:coupons.create')
+            ->name('coupons.create');
+
+        Route::post('/coupons', [CouponController::class, 'store'])
+            ->middleware('permission:coupons.create')
+            ->name('coupons.store');
+
+        Route::get('/coupons/{coupon}/edit', [CouponController::class, 'edit'])
+            ->middleware('permission:coupons.update')
+            ->name('coupons.edit');
+
+        Route::put('/coupons/{coupon}', [CouponController::class, 'update'])
+            ->middleware('permission:coupons.update')
+            ->name('coupons.update');
+
+        Route::patch('/coupons/{coupon}/status', [CouponController::class, 'toggleStatus'])
+            ->middleware('permission:coupons.update')
+            ->name('coupons.status');
+
+        Route::delete('/coupons/{coupon}', [CouponController::class, 'destroy'])
+            ->middleware('permission:coupons.delete')
+            ->name('coupons.destroy');
+
+        Route::get('/coupons/{coupon}', [CouponController::class, 'show'])
+            ->middleware('permission:coupons.view')
+            ->name('coupons.show');
         // ADMIN PROFILE
         Route::get('/profile', [\App\Http\Controllers\Admin\AdminProfileController::class, 'edit'])
             ->name('profile.edit');
@@ -300,7 +334,42 @@ Route::post('/shop/account/custom-cake-orders/{id}/accept', [CustomerCustomCakeO
 Route::post('/shop/account/custom-cake-orders/{id}/reject', [CustomerCustomCakeOrderController::class, 'rejectQuotation'])
     ->middleware('auth:customer')
     ->name('customer.custom-cake-orders.reject');
-// Customer Authentication
+
+// Customer My Orders & Order Tracking
+Route::middleware('auth:customer')->group(function () {
+
+    // Customer Shopping Cart
+    Route::get('/shop/cart', [CartController::class, 'index'])
+        ->name('customer.cart.index');
+
+    Route::post('/shop/cart/add', [CartController::class, 'add'])
+        ->name('customer.cart.add');
+
+    Route::patch('/shop/cart/{id}', [CartController::class, 'update'])
+        ->whereNumber('id')
+        ->name('customer.cart.update');
+
+    Route::delete('/shop/cart/{id}', [CartController::class, 'remove'])
+        ->whereNumber('id')
+        ->name('customer.cart.remove');
+
+    Route::get('/shop/my-orders', [CustomerOrderController::class, 'index'])
+        ->name('customer.orders.index');
+
+    Route::get('/shop/my-orders/{id}', [CustomerOrderController::class, 'show'])
+        ->whereNumber('id')
+        ->name('customer.orders.show');
+
+    Route::get('/shop/my-orders/{id}/track', [CustomerOrderController::class, 'track'])
+        ->whereNumber('id')
+        ->name('customer.orders.track');
+
+    Route::get('/shop/track-order', [CustomerOrderController::class, 'latestTrack'])
+        ->name('customer.orders.track.latest');
+
+});
+
+// // Customer Authentication
 Route::get('/shop/login', [CustomerAuthController::class, 'showLogin'])
     ->name('customer.login');
 
@@ -343,3 +412,5 @@ Route::get('/shop/contact', function () {
 Route::get('/', function () {
     return redirect()->route('super-admin.dashboard');
 });
+
+

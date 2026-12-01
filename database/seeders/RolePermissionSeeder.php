@@ -118,6 +118,14 @@ class RolePermissionSeeder extends Seeder
                 'reports.view' => 'View Reports',
                 'reports.export' => 'Export Reports',
             ],
+
+            'coupons' => [
+                'coupons.view' => 'View Coupons',
+                'coupons.create' => 'Create Coupons',
+                'coupons.update' => 'Update Coupons',
+                'coupons.delete' => 'Delete Coupons',
+            ],
+
             'administration' => [
                 'branches.manage' => 'Manage Branches',
                 'users.manage' => 'Manage Users',
@@ -147,41 +155,30 @@ class RolePermissionSeeder extends Seeder
 
             'branch_admin' => [
                 'dashboard.view',
-
                 'orders.view',
                 'orders.create',
                 'orders.update',
                 'orders.cancel',
-
                 'pos.access',
-
                 'customers.view',
                 'customers.create',
                 'customers.update',
-
                 'products.view',
                 'products.create',
                 'products.update',
                 'products.delete',
-
                 'categories.manage',
-
                 'inventory.view',
                 'inventory.manage',
                 'inventory.approve',
-
                 'suppliers.manage',
-
                 'purchases.view',
                 'purchases.create',
                 'purchases.update',
-
                 'employees.view',
                 'employees.manage',
-
                 'expenses.view',
                 'expenses.manage',
-
                 'reports.view',
                 'reports.export',
                 'users.manage',
@@ -189,36 +186,25 @@ class RolePermissionSeeder extends Seeder
 
             'manager' => [
                 'dashboard.view',
-
                 'orders.view',
                 'orders.create',
                 'orders.update',
-
                 'pos.access',
-
                 'customers.view',
                 'customers.create',
                 'customers.update',
-
                 'products.view',
                 'products.update',
-
                 'categories.manage',
-
                 'inventory.view',
                 'inventory.manage',
-
                 'suppliers.manage',
-
                 'purchases.view',
                 'purchases.create',
                 'purchases.update',
-
                 'employees.view',
-
                 'expenses.view',
                 'expenses.manage',
-
                 'reports.view',
                 'reports.export',
             ],

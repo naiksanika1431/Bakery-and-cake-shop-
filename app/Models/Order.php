@@ -103,4 +103,9 @@ class Order extends Model
     {
         return $this->hasMany(CustomCakeNotificationLog::class);
     }
+
+    public function couponUsage(): HasOne
+    {
+        return $this->hasOne(CouponUsage::class);
+    }
 }

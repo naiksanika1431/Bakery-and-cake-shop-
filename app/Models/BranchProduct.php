@@ -41,6 +41,11 @@ class BranchProduct extends Model
         return $this->hasMany(StockAdjustmentRequest::class);
     }
 
+    public function lowStockAlerts(): HasMany
+    {
+        return $this->hasMany(LowStockAlert::class);
+    }
+
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);

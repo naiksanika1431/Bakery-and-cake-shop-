@@ -1,4 +1,4 @@
-
+﻿
 @extends('layouts.admin.app')
 
 @section('title', 'POS Billing')
@@ -27,17 +27,41 @@
         </div>
     </div>
 
-    @if($catalogPreview)
-        <div class="pos-preview-notice">
-            <i class="bi bi-info-circle"></i>
-            Catalog Preview Mode &middot; Sign in to view branch-specific prices and availability.
-        </div>
-    @else
-        <div class="pos-branch-info">
-            <i class="bi bi-shop"></i>
-            {{ $branch->branch_name }}
-        </div>
-    @endif
+    @if($isSuperAdmin && $branches->isNotEmpty())
+    <form method="GET"
+          action="{{ route('admin.pos.index') }}"
+          class="pos-branch-info"
+          style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+
+        <label for="posBranchSelect" style="margin:0;">
+            <i class="bi bi-shop"></i> Select POS Branch:
+        </label>
+
+        <select id="posBranchSelect"
+                name="branch_id"
+                class="form-select"
+                style="max-width:260px;"
+                onchange="this.form.submit()">
+
+            @foreach($branches as $posBranch)
+                <option value="{{ $posBranch->id }}"
+                    {{ $branch && $branch->id == $posBranch->id ? 'selected' : '' }}>
+                    {{ $posBranch->branch_name }}
+                </option>
+            @endforeach
+        </select>
+    </form>
+@elseif($branch)
+    <div class="pos-branch-info">
+        <i class="bi bi-shop"></i>
+        {{ $branch->branch_name }}
+    </div>
+@else
+    <div class="pos-preview-notice">
+        <i class="bi bi-exclamation-circle"></i>
+        No active branch is assigned. Please contact your administrator before creating a POS sale.
+    </div>
+@endif
 
     <div class="pos-billing-layout">
 
@@ -84,7 +108,6 @@
                 <h5>Available Products</h5>
                 <span>{{ $company->company_name }}</span>
             </div>
-
             {{-- DYNAMIC PRODUCT GRID --}}
             <div class="pos-product-grid" id="posProductGrid">
 
@@ -95,9 +118,14 @@
                         @php
                             $branchProduct = $variant->branchProducts->first();
 
-                            $sellingPrice = $branchProduct
-                                ? $branchProduct->selling_price
-                                : $variant->default_selling_price;
+                            $sellingPrice = $branchProduct?->selling_price;
+                            $stockQuantity = (float) ($branchProduct?->stock_quantity ?? 0);
+
+                            $canSell = $branchProduct
+                                && $branchProduct->is_enabled
+                                && $branchProduct->is_available
+                                && $stockQuantity > 0
+                                && $sellingPrice !== null;
                         @endphp
 
                         <button type="button"
@@ -109,8 +137,9 @@
                                 data-variant-name="{{ $variant->variant_name }}"
                                 data-sku="{{ $variant->sku }}"
                                 data-price="{{ $sellingPrice !== null ? (float) $sellingPrice : '' }}"
+                                data-stock="{{ $stockQuantity }}"
                                 data-gst-rate="{{ (float) $product->gst_rate }}"
-                                {{ $sellingPrice === null ? 'disabled' : '' }}>
+                                {{ !$canSell ? 'disabled' : '' }}>
 
                             <div class="pos-product-image">
                                 @if($product->image)
@@ -127,9 +156,23 @@
                                 <span>SKU: {{ $variant->sku }}</span>
 
                                 @if($sellingPrice !== null)
-                                    <strong>&#8377;{{ number_format((float) $sellingPrice, 2) }}</strong>
+                                    <strong>
+                                        &#8377;{{ number_format((float) $sellingPrice, 2) }}
+                                    </strong>
                                 @else
-                                    <strong class="pos-price-missing">Price not set</strong>
+                                    <strong class="pos-price-missing">Branch price not set</strong>
+                                @endif
+
+                                @if(!$branchProduct)
+                                    <small class="text-danger">Branch inventory not configured</small>
+                                @elseif(!$branchProduct->is_enabled || !$branchProduct->is_available)
+                                    <small class="text-danger">Product unavailable</small>
+                                @elseif($stockQuantity <= 0)
+                                    <small class="text-danger">Out of stock</small>
+                                @else
+                                    <small class="text-success">
+                                        Stock: {{ number_format($stockQuantity, 3) }}
+                                    </small>
                                 @endif
                             </div>
 
@@ -143,7 +186,10 @@
                             <i class="bi bi-basket3"></i>
                         </div>
                         <h5>No Products Found</h5>
-                        <p>Add active products and variants to your product catalog.</p>
+                        <p>
+                            Select an active branch and make sure finished goods
+                            have branch inventory configured.
+                        </p>
                     </div>
                 @endforelse
 
@@ -1370,14 +1416,20 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const variantId = card.dataset.variantId;
             const price = Number(card.dataset.price);
+            const stock = Number(card.dataset.stock || 0);
 
-            if (!variantId || card.dataset.price === '' || !Number.isFinite(price)) {
+            if (!variantId || card.dataset.price === '' || !Number.isFinite(price) || !Number.isFinite(stock) || stock <= 0) {
                 return;
             }
 
             const existingItem = cart.find(item => item.variantId === variantId);
 
             if (existingItem) {
+
+                if (existingItem.quantity >= stock) {
+                    alert('Only ' + stock + ' units are available for this product.');
+                    return;
+                }
 
                 existingItem.quantity++;
 
@@ -1390,6 +1442,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     sku: card.dataset.sku,
                     price: price,
                     gstRate: Number(card.dataset.gstRate) || 0,
+                    stock: stock,
                     quantity: 1
                 });
 
@@ -1475,7 +1528,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             <button type="button"
                                     data-action="increase"
-                                    data-id="${item.variantId}">+</button>
+                                    data-id="${item.variantId}" ${item.quantity >= item.stock ? 'disabled' : ''}>+</button>
 
                         </div>
 
@@ -1511,6 +1564,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!item) return;
 
         if (button.dataset.action === 'increase') {
+
+            if (item.quantity >= item.stock) {
+                alert('Only ' + item.stock + ' units are available for this product.');
+                return;
+            }
 
             item.quantity++;
 
@@ -1800,6 +1858,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const customer = getCustomerDetails();
 
         const payload = {
+            branch_id: @json($branch?->id),
             items: cart.map(function (item) {
                 return {
                     variant_id: Number(item.variantId),
@@ -1912,6 +1971,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endpush
+
 
 
 

@@ -817,11 +817,15 @@
                         </a>
                     </li>
 
+                                        @auth('customer')
                     <li class="nav-item">
-                        <a class="nav-link" href="#">
-                            Track My Order
-                        </a>
+                        <a class="nav-link {{ request()->routeIs('customer.orders.index') ? 'active' : '' }}" href="{{ route('customer.orders.index') }}">My Orders</a>
                     </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('customer.orders.track*') ? 'active' : '' }}" href="{{ route('customer.orders.track.latest') }}">Track Order</a>
+                    </li>
+                    @endauth
 
                 </ul>
 
@@ -855,9 +859,23 @@
                     </a>
 
                     <!-- Cart -->
-                    <a href="#" class="sb-icon-link" aria-label="Shopping cart">
+                    @php
+                        $headerCartCount = 0;
+
+                        if (Auth::guard('customer')->check() && session('customer_branch_id')) {
+                            $headerCartCount = \App\Models\CartItem::whereHas('cart', function ($query) {
+                                $query->where('customer_account_id', Auth::guard('customer')->id())
+                                      ->where('branch_id', session('customer_branch_id'))
+                                      ->where('status', 'active');
+                            })->sum('quantity');
+                        }
+                    @endphp
+
+                    <a href="{{ route('customer.cart.index') }}"
+                       class="sb-icon-link"
+                       aria-label="Shopping cart">
                         <i class="bi bi-cart3"></i>
-                        <span class="sb-cart-badge">0</span>
+                        <span class="sb-cart-badge">{{ number_format((float) $headerCartCount, 0) }}</span>
                     </a>
 
                     @auth('customer')
@@ -1001,7 +1019,7 @@
                         </li>
 
                         <li>
-                            <a href="#">
+                            <a href="{{ route('customer.cart.index') }}">
                                 <i class="bi bi-arrow-right"></i> Shopping Cart
                             </a>
                         </li>
@@ -1070,4 +1088,6 @@
 
 </body>
 </html>
+
+
 

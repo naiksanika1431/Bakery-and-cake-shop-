@@ -37,4 +37,9 @@ class CustomerAccount extends Authenticatable
     {
         return $this->hasMany(Customer::class);
     }
+
+    public function carts(): HasMany
+    {
+        return $this->hasMany(Cart::class);
+    }
 }

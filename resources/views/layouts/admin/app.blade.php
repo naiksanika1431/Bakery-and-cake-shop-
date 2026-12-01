@@ -1,8 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>@yield('title', 'Branch Admin Dashboard') | ZAPCODEX Bakery</title>
 
     <!-- Fonts -->
@@ -38,14 +39,17 @@
                 var(--sb-cream-2) !important;
         }
 
-        body.sb-body h1, body.sb-body h2, body.sb-body h3,
-        body.sb-body h4, body.sb-body h5 {
+        body.sb-body h1,
+        body.sb-body h2,
+        body.sb-body h3,
+        body.sb-body h4,
+        body.sb-body h5 {
             font-family: 'DM Serif Display', Georgia, serif;
             font-weight: 400;
         }
 
-        /* Stop every sidebar animation while the page is loading,
-           so the menu never looks like it "re-opens" after a click */
+        /* ================= SIDEBAR PRELOAD ================= */
+
         body.sb-preload .sb-sidebar *,
         body.sb-preload .sb-sidebar *::before,
         body.sb-preload .sb-sidebar *::after {
@@ -54,6 +58,7 @@
         }
 
         /* ================= SIDEBAR ================= */
+
         .app-sidebar.sb-sidebar {
             background:
                 radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1.5px) 0 0 / 8px 8px,
@@ -171,7 +176,6 @@
             outline-offset: 2px;
         }
 
-        /* Active item: cream pill with a caramel marker */
         .sb-sidebar .sidebar-menu .nav-link.active {
             background: var(--sb-cream) !important;
             color: var(--sb-choc) !important;
@@ -195,21 +199,33 @@
             color: var(--sb-brown);
         }
 
-        /* Sub menus */
+        /* ================= SUBMENUS ================= */
+
         .sb-sidebar .nav-treeview {
-            margin: 2px 0 6px 18px;
-            padding-left: 10px;
-            border-left: 1px dashed rgba(255, 255, 255, .22);
+            margin: 3px 0 8px 18px;
+            padding: 5px 0 5px 10px;
+            border-left: 1px dashed rgba(255, 255, 255, .25);
         }
 
         .sb-sidebar .nav-treeview > .nav-item > .nav-link {
-            font-size: .88rem;
-            padding: 8px 12px;
+            font-size: .87rem;
+            padding: 9px 12px;
+            border-radius: 10px;
         }
 
         .sb-sidebar .nav-treeview > .nav-item > .nav-link .nav-icon {
             font-size: .45rem;
             width: 1.2rem;
+        }
+
+        .sb-sidebar .nav-treeview > .nav-item > .nav-link.active {
+            background: rgba(249, 239, 227, .16) !important;
+            color: var(--sb-peach) !important;
+            box-shadow: none;
+        }
+
+        .sb-sidebar .nav-treeview > .nav-item > .nav-link.active::before {
+            display: none;
         }
 
         .sb-sidebar .nav-treeview > .nav-item > .nav-link.active .nav-icon {
@@ -225,7 +241,22 @@
             transform: rotate(90deg);
         }
 
+        /* Coupon menu special styling */
+
+        .sb-coupon-menu > .nav-link .nav-icon {
+            color: var(--sb-caramel) !important;
+        }
+
+        .sb-coupon-menu.menu-open > .nav-link {
+            background: rgba(255, 255, 255, .09);
+        }
+
+        .sb-coupon-menu.menu-open > .nav-link.active {
+            background: var(--sb-cream) !important;
+        }
+
         /* ================= TOP NAVBAR ================= */
+
         .app-header.sb-header {
             background: rgba(249, 239, 227, .88) !important;
             backdrop-filter: blur(12px);
@@ -239,7 +270,9 @@
             transition: color .2s ease;
         }
 
-        .sb-header .nav-link:hover { color: var(--sb-brown); }
+        .sb-header .nav-link:hover {
+            color: var(--sb-brown);
+        }
 
         .sb-header .sb-panel-title {
             font-family: 'DM Serif Display', Georgia, serif;
@@ -336,9 +369,14 @@
         }
 
         /* ================= MAIN CONTENT ================= */
-        .app-main { background: transparent; }
 
-        .app-content-header { padding: 26px 0 8px; }
+        .app-main {
+            background: transparent;
+        }
+
+        .app-content-header {
+            padding: 26px 0 8px;
+        }
 
         .sb-page-title {
             font-family: 'DM Serif Display', Georgia, serif;
@@ -393,6 +431,7 @@
         }
 
         /* ================= FOOTER ================= */
+
         .app-footer.sb-footer {
             position: relative;
             background:
@@ -405,17 +444,27 @@
             clip-path: polygon(0 18%, 5% 6%, 11% 20%, 18% 4%, 26% 18%, 34% 2%, 42% 16%, 50% 5%, 58% 20%, 66% 4%, 74% 18%, 82% 3%, 90% 17%, 96% 6%, 100% 16%, 100% 100%, 0 100%);
         }
 
-        .sb-footer strong { color: #fff; font-weight: 600; }
+        .sb-footer strong {
+            color: #fff;
+            font-weight: 600;
+        }
 
         @media (max-width: 575.98px) {
-            .sb-page-title { font-size: 1.9rem; }
-            .sb-profile { padding-right: 6px !important; }
+            .sb-page-title {
+                font-size: 1.9rem;
+            }
+
+            .sb-profile {
+                padding-right: 6px !important;
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
             .sb-sidebar .sidebar-menu .nav-link,
             .sb-sidebar .nav-arrow,
-            .sb-icon-btn { transition: none; }
+            .sb-icon-btn {
+                transition: none;
+            }
         }
     </style>
 
@@ -426,13 +475,18 @@
 
 <div class="app-wrapper">
 
-    <!-- Top Navbar -->
+    <!-- ================= TOP NAVBAR ================= -->
+
     <nav class="app-header navbar navbar-expand sb-header">
         <div class="container-fluid">
 
             <ul class="navbar-nav align-items-center">
                 <li class="nav-item">
-                    <a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" aria-label="Toggle sidebar">
+                    <a class="nav-link"
+                       data-lte-toggle="sidebar"
+                       href="#"
+                       role="button"
+                       aria-label="Toggle sidebar">
                         <i class="bi bi-list fs-4"></i>
                     </a>
                 </li>
@@ -443,6 +497,7 @@
             </ul>
 
             <ul class="navbar-nav ms-auto align-items-center">
+
                 <li class="nav-item">
                     <a href="#" class="nav-link sb-icon-btn" aria-label="Notifications">
                         <i class="bi bi-bell"></i>
@@ -452,7 +507,10 @@
 
                 <li class="nav-item">
                     <a href="{{ route('admin.profile.edit') }}" class="nav-link sb-profile">
-                        <span class="sb-avatar">{{ strtoupper(substr(auth()->user()->name ?? 'Branch Admin', 0, 1)) }}</span>
+                        <span class="sb-avatar">
+                            {{ strtoupper(substr(auth()->user()->name ?? 'Branch Admin', 0, 1)) }}
+                        </span>
+
                         <span class="sb-profile-name d-none d-sm-block">
                             {{ auth()->user()->name ?? 'Branch Admin' }}
                             <small>Super Admin</small>
@@ -463,27 +521,36 @@
                 <li class="nav-item ms-2">
                     <form method="POST" action="{{ route('admin.logout') }}">
                         @csrf
+
                         <button type="submit" class="btn btn-outline-danger sb-logout rounded-pill px-3">
                             <i class="bi bi-box-arrow-right me-1"></i>
                             Logout
                         </button>
                     </form>
                 </li>
-            </ul>
 
+            </ul>
         </div>
     </nav>
 
-    <!-- Sidebar -->
+    <!-- ================= SIDEBAR ================= -->
+
     <aside class="app-sidebar sb-sidebar shadow" data-bs-theme="dark">
+
+        <!-- Brand -->
 
         <div class="sidebar-brand">
             <a href="{{ route('admin.dashboard') }}" class="brand-link">
-                <span class="sb-brand-mark"><i class="bi bi-cake2"></i></span>
+
+                <span class="sb-brand-mark">
+                    <i class="bi bi-cake2"></i>
+                </span>
+
                 <span>
                     <span class="sb-brand-name">ZAPCODEX</span>
                     <span class="sb-brand-sub">Bakery &amp; Cake Shop</span>
                 </span>
+
             </a>
         </div>
 
@@ -496,220 +563,313 @@
                     data-accordion="false">
 
                     <!-- 1. DASHBOARD -->
+
                     <li class="nav-item">
                         <a href="{{ route('admin.dashboard') }}"
                            class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-speedometer2"></i>
                             <p>Dashboard</p>
+
                         </a>
                     </li>
 
                     <!-- 2. SALES MANAGEMENT -->
+
                     <li class="nav-header">Sales management</li>
+
+                    <!-- POS -->
 
                     <li class="nav-item">
                         <a href="{{ route('admin.pos.index') }}"
                            class="nav-link {{ request()->routeIs('admin.pos.*') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-receipt"></i>
                             <p>POS Billing</p>
+
                         </a>
                     </li>
+
+                    <!-- Orders -->
 
                     <li class="nav-item">
                         <a href="{{ route('admin.orders.index') }}"
                            class="nav-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-cart-check"></i>
                             <p>Orders</p>
+
                         </a>
                     </li>
-<li class="nav-item">
-    <a href="{{ url('/admin/custom-cake-orders') }}"
-       class="nav-link {{ request()->is('admin/custom-cake-orders*') ? 'active' : '' }}">
-        <i class="nav-icon bi bi-cake2"></i>
-        <p>Custom Cake Orders</p>
-    </a>
-</li>
-<li class="nav-item {{ request()->routeIs('admin.customers.*', 'admin.customer-ledger.*', 'admin.customer-payments.*') ? 'menu-open' : '' }}">
+
+                    <!-- Custom Cake Orders -->
+
+                    <li class="nav-item">
+                        <a href="{{ url('/admin/custom-cake-orders') }}"
+                           class="nav-link {{ request()->is('admin/custom-cake-orders*') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-cake2"></i>
+                            <p>Custom Cake Orders</p>
+
+                        </a>
+                    </li>
+
+                    <!-- Customers -->
+
+                    <li class="nav-item {{ request()->routeIs('admin.customers.*', 'admin.customer-ledger.*', 'admin.customer-payments.*') ? 'menu-open' : '' }}">
+
                         <a href="#"
                            class="nav-link {{ request()->routeIs('admin.customers.*', 'admin.customer-ledger.*', 'admin.customer-payments.*') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-people"></i>
-                            <p>Customers <i class="nav-arrow bi bi-chevron-right"></i></p>
+
+                            <p>
+                                Customers
+                                <i class="nav-arrow bi bi-chevron-right"></i>
+                            </p>
+
                         </a>
+
                         <ul class="nav nav-treeview">
+
                             <li class="nav-item">
                                 <a href="{{ route('admin.customers.index') }}"
                                    class="nav-link {{ request()->routeIs('admin.customers.*') ? 'active' : '' }}">
+
                                     <i class="nav-icon bi bi-circle-fill"></i>
                                     <p>Customer List</p>
+
                                 </a>
                             </li>
+
                             <li class="nav-item">
                                 <a href="{{ route('admin.customer-ledger.index') }}"
                                    class="nav-link {{ request()->routeIs('admin.customer-ledger.*') ? 'active' : '' }}">
+
                                     <i class="nav-icon bi bi-circle-fill"></i>
                                     <p>Customer Ledger</p>
+
                                 </a>
                             </li>
+
                             <li class="nav-item">
                                 <a href="{{ route('admin.customer-payments.index') }}"
                                    class="nav-link {{ request()->routeIs('admin.customer-payments.*') ? 'active' : '' }}">
+
                                     <i class="nav-icon bi bi-circle-fill"></i>
                                     <p>Customer Payments</p>
+
                                 </a>
                             </li>
+
                         </ul>
                     </li>
+<!-- COUPONS MANAGEMENT -->
+
+<li class="nav-header">Marketing &amp; Promotions</li>
+
+<li class="nav-item">
+    <a href="{{ url('/admin/coupons') }}"
+       class="nav-link {{ request()->is('admin/coupons*') || request()->is('admin/coupon-usages*') || request()->is('admin/coupon-reports*') ? 'active' : '' }}">
+
+        <i class="nav-icon bi bi-ticket-perforated"></i>
+
+        <p>Coupons </p>
+
+    </a>
+</li>
+
 
                     <!-- 3. PRODUCT MANAGEMENT -->
+
                     <li class="nav-header">Product management</li>
 
                     <li class="nav-item">
                         <a href="{{ route('admin.categories.index') }}"
                            class="nav-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-tags"></i>
                             <p>Categories</p>
+
                         </a>
                     </li>
 
                     <li class="nav-item">
                         <a href="{{ route('admin.products.index') }}"
                            class="nav-link {{ request()->routeIs('admin.products.*') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-box-seam"></i>
                             <p>Products</p>
+
                         </a>
                     </li>
 
-                    <!-- 4. INVENTORY / STOCK -->
+                    <!-- 4. INVENTORY -->
+
                     <li class="nav-header">Inventory</li>
 
                     <li class="nav-item {{ request()->routeIs('admin.stock.*') ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ request()->routeIs('admin.stock.*') ? 'active' : '' }}">
+
+                        <a href="#"
+                           class="nav-link {{ request()->routeIs('admin.stock.*') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-boxes"></i>
-                            <p>Inventory / Stock <i class="nav-arrow bi bi-chevron-right"></i></p>
+
+                            <p>
+                                Inventory / Stock
+                                <i class="nav-arrow bi bi-chevron-right"></i>
+                            </p>
+
                         </a>
 
                         <ul class="nav nav-treeview">
+
                             <li class="nav-item">
                                 <a href="{{ route('admin.stock.raw-materials') }}"
                                    class="nav-link {{ request()->routeIs('admin.stock.raw-materials') ? 'active' : '' }}">
+
                                     <i class="nav-icon bi bi-circle-fill"></i>
                                     <p>Raw Materials</p>
+
                                 </a>
                             </li>
 
                             <li class="nav-item">
                                 <a href="{{ route('admin.stock.finished-goods') }}"
                                    class="nav-link {{ request()->routeIs('admin.stock.finished-goods') ? 'active' : '' }}">
+
                                     <i class="nav-icon bi bi-circle-fill"></i>
                                     <p>Finished Goods</p>
+
                                 </a>
                             </li>
 
                             <li class="nav-item">
                                 <a href="{{ route('admin.stock.ledger') }}"
                                    class="nav-link {{ request()->routeIs('admin.stock.ledger') ? 'active' : '' }}">
+
                                     <i class="nav-icon bi bi-circle-fill"></i>
                                     <p>Stock Operations</p>
+
                                 </a>
                             </li>
 
                             <li class="nav-item">
                                 <a href="{{ route('admin.stock.wastage') }}"
                                    class="nav-link {{ request()->routeIs('admin.stock.wastage*') ? 'active' : '' }}">
+
                                     <i class="nav-icon bi bi-trash3"></i>
                                     <p>Wastage Management</p>
+
                                 </a>
                             </li>
+
                         </ul>
                     </li>
+
                     <!-- 5. PURCHASE MANAGEMENT -->
+
                     <li class="nav-header">Purchase management</li>
 
                     <li class="nav-item">
                         <a href="{{ route('admin.suppliers.index') }}"
                            class="nav-link {{ request()->routeIs('admin.suppliers.*') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-truck"></i>
                             <p>Suppliers</p>
+
                         </a>
                     </li>
 
                     <li class="nav-item">
                         <a href="{{ route('admin.supplier-purchases.index') }}"
                            class="nav-link {{ request()->routeIs('admin.supplier-purchases.*') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-bag-plus"></i>
                             <p>Purchases</p>
+
                         </a>
                     </li>
 
                     <!-- 6. PRODUCTION & RECIPES -->
+
                     <li class="nav-header">Production &amp; recipes</li>
 
                     <li class="nav-item">
                         <a href="{{ route('admin.recipes.index') }}"
                            class="nav-link {{ request()->routeIs('admin.recipes.*') ? 'active' : '' }}">
+
                             <i class="nav-icon bi bi-journal-richtext"></i>
                             <p>Recipe Management</p>
+
                         </a>
                     </li>
 
                     <!-- 7. STAFF & FINANCE -->
+
                     <li class="nav-header">Staff &amp; finance</li>
 
                     <li class="nav-item">
-    <a href="{{ route('admin.employees.index') }}"
-       class="nav-link {{ request()->routeIs('admin.employees.*') ? 'active' : '' }}">
-        <i class="nav-icon bi bi-person-badge"></i>
-        <p>Employees</p>
-    </a>
-</li>
+                        <a href="{{ route('admin.employees.index') }}"
+                           class="nav-link {{ request()->routeIs('admin.employees.*') ? 'active' : '' }}">
 
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
-                            <i class="nav-icon bi bi-cash-stack"></i>
-                            <p>Expenses</p>
+                            <i class="nav-icon bi bi-person-badge"></i>
+                            <p>Employees</p>
+
                         </a>
                     </li>
 
-                    <!-- 7. REPORTS & INTEGRATIONS -->
+                    <li class="nav-item">
+                        <a href="#" class="nav-link">
+
+                            <i class="nav-icon bi bi-cash-stack"></i>
+                            <p>Expenses</p>
+
+                        </a>
+                    </li>
+
+                    <!-- 8. REPORTS & INTEGRATIONS -->
+
                     <li class="nav-header">Reports &amp; integrations</li>
 
                     <li class="nav-item">
                         <a href="#" class="nav-link">
+
                             <i class="nav-icon bi bi-graph-up"></i>
                             <p>Sales Reports</p>
+
                         </a>
                     </li>
 
-                    <li class="nav-item">
-    <a href="{{ route('admin.recipes.index') }}"
-       class="nav-link {{ request()->routeIs('admin.recipes.*') ? 'active' : '' }}">
-        <i class="nav-icon bi bi-journal-richtext"></i>
-        <p>Recipes</p>
-    </a>
-</li>
+                    <!-- Duplicate Recipes menu removed -->
 
-                    <!-- 8. SETTINGS -->
+                    <!-- 9. SETTINGS -->
+
                     <li class="nav-header">Settings</li>
 
                     <li class="nav-item">
                         <a href="#" class="nav-link">
+
                             <i class="nav-icon bi bi-gear"></i>
                             <p>Branch Settings</p>
+
                         </a>
                     </li>
 
                 </ul>
-
             </nav>
         </div>
     </aside>
 
-    <!-- Main Content -->
+    <!-- ================= MAIN CONTENT ================= -->
+
     <main class="app-main">
 
         <div class="app-content-header">
             <div class="container-fluid">
-                <h3 class="sb-page-title">@yield('page-heading', 'Dashboard')</h3>
+                <h3 class="sb-page-title">
+                    @yield('page-heading', 'Dashboard')
+                </h3>
             </div>
         </div>
 
@@ -721,25 +881,34 @@
 
     </main>
 
-    <!-- Footer -->
+    <!-- ================= FOOTER ================= -->
+
     <footer class="app-footer sb-footer">
-        <strong>Copyright &copy; {{ date('Y') }} ZAPCODEX Bakery &amp; Cake Shop.</strong>
+
+        <strong>
+            Copyright &copy; {{ date('Y') }} ZAPCODEX Bakery &amp; Cake Shop.
+        </strong>
+
         All rights reserved.
+
     </footer>
 
 </div>
 
-<!-- STABLE SIDEBAR: remembers scroll position between page loads -->
+<!-- ================= STABLE SIDEBAR SCROLL ================= -->
+
 <script>
 (function () {
+
     var KEY = 'zapcodex:sidebar-scroll';
+
     var wrapper = document.querySelector('.sb-sidebar .sidebar-wrapper');
+
     if (!wrapper) return;
 
-    var ready = false; // only save after the sidebar has finished initialising
+    var ready = false;
 
     function scroller() {
-        // AdminLTE 4 wraps the menu with OverlayScrollbars after load
         return wrapper.querySelector('[data-overlayscrollbars-viewport]') || wrapper;
     }
 
@@ -747,16 +916,23 @@
         try {
             var v = sessionStorage.getItem(KEY);
             return v === null ? null : parseInt(v, 10);
-        } catch (e) { return null; }
+        } catch (e) {
+            return null;
+        }
     }
 
     function write() {
         if (!ready) return;
-        try { sessionStorage.setItem(KEY, String(scroller().scrollTop)); } catch (e) {}
+
+        try {
+            sessionStorage.setItem(KEY, String(scroller().scrollTop));
+        } catch (e) {}
     }
 
     function restore() {
+
         var s = scroller();
+
         var saved = read();
 
         if (saved !== null && !isNaN(saved)) {
@@ -764,35 +940,56 @@
             return;
         }
 
-        // First visit: bring the active link into view
         var active = wrapper.querySelector('.nav-link.active');
+
         if (active) {
-            var top = active.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop;
+
+            var top = active.getBoundingClientRect().top
+                - s.getBoundingClientRect().top
+                + s.scrollTop;
+
             s.scrollTop = Math.max(0, top - s.clientHeight / 2);
         }
     }
 
-    // 1) restore immediately (before first paint of the menu)
+    // Restore immediately
+
     restore();
 
-    // 2) restore again once AdminLTE / OverlayScrollbars are ready
+    // Restore after AdminLTE initialization
+
     window.addEventListener('load', function () {
+
         restore();
+
         setTimeout(restore, 80);
+
         setTimeout(restore, 250);
 
         setTimeout(function () {
+
             ready = true;
+
             document.body.classList.remove('sb-preload');
+
         }, 350);
+
     });
 
-    // 3) save while scrolling, on click and when leaving the page
+    // Save sidebar scroll position
+
     wrapper.addEventListener('scroll', write, true);
+
     wrapper.addEventListener('click', function (e) {
-        if (e.target.closest('a.nav-link')) write();
+
+        if (e.target.closest('a.nav-link')) {
+            write();
+        }
+
     });
+
     window.addEventListener('pagehide', write);
+
 })();
 </script>
 
