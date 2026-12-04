@@ -11,9 +11,13 @@ class Branch extends Model
     protected $fillable = [
         'company_id',
         'branch_name',
+        'owner_name',
         'branch_code',
+        'logo',
         'email',
+        'website',
         'phone',
+        'whatsapp_number',
         'address',
         'city',
         'state',
@@ -46,5 +50,15 @@ class Branch extends Model
     public function employees(): HasMany
     {
         return $this->hasMany(Employee::class);
+    }
+
+    public function deliveryAreas(): HasMany
+    {
+        return $this->hasMany(BranchDeliveryArea::class);
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
     }
 }

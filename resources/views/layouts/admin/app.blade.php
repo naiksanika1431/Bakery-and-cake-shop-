@@ -1,10 +1,16 @@
-﻿<!DOCTYPE html>
+@php
+    $adminUser = auth('web')->user();
+    $adminBranch = $adminUser?->branch;
+    $adminDisplayName = $adminBranch?->owner_name ?: ($adminUser?->name ?: 'Admin');
+    $adminRoleName = 'Admin';
+@endphp
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>@yield('title', 'Branch Admin Dashboard') | ZAPCODEX Bakery</title>
+    <title>@yield('title', 'Branch Admin Dashboard') | {{ $adminBranch?->branch_name ?? 'ZAPCODEX Bakery' }}</title>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -508,13 +514,13 @@
                 <li class="nav-item">
                     <a href="{{ route('admin.profile.edit') }}" class="nav-link sb-profile">
                         <span class="sb-avatar">
-                            {{ strtoupper(substr(auth()->user()->name ?? 'Branch Admin', 0, 1)) }}
-                        </span>
+    {{ strtoupper(substr($adminDisplayName, 0, 1)) }}
+</span>
 
-                        <span class="sb-profile-name d-none d-sm-block">
-                            {{ auth()->user()->name ?? 'Branch Admin' }}
-                            <small>Super Admin</small>
-                        </span>
+<span class="sb-profile-name d-none d-sm-block">
+    {{ $adminDisplayName }}
+    <small>{{ $adminRoleName }}</small>
+</span>
                     </a>
                 </li>
 
@@ -540,19 +546,29 @@
         <!-- Brand -->
 
         <div class="sidebar-brand">
-            <a href="{{ route('admin.dashboard') }}" class="brand-link">
+    <a href="{{ route('admin.dashboard') }}" class="brand-link">
 
-                <span class="sb-brand-mark">
-                    <i class="bi bi-cake2"></i>
-                </span>
+        @if($adminBranch?->logo)
+            <img
+                src="{{ asset('storage/' . $adminBranch->logo) }}"
+                alt="{{ $adminBranch->branch_name }} Logo"
+                style="width:48px;height:48px;object-fit:cover;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 4px rgba(255,255,255,.12);"
+            >
+        @else
+            <span class="sb-brand-mark">
+                <i class="bi bi-cake2"></i>
+            </span>
+        @endif
 
-                <span>
-                    <span class="sb-brand-name">ZAPCODEX</span>
-                    <span class="sb-brand-sub">Bakery &amp; Cake Shop</span>
-                </span>
+        <span>
+            <span class="sb-brand-name">
+                {{ $adminBranch?->branch_name ?? 'ZAPCODEX' }}
+            </span>
+            <span class="sb-brand-sub">Bakery &amp; Cake Shop</span>
+        </span>
 
-            </a>
-        </div>
+    </a>
+</div>
 
         <div class="sidebar-wrapper">
             <nav class="mt-2">
@@ -809,52 +825,164 @@
 
                     <li class="nav-header">Staff &amp; finance</li>
 
-                    <li class="nav-item">
-                        <a href="{{ route('admin.employees.index') }}"
-                           class="nav-link {{ request()->routeIs('admin.employees.*') ? 'active' : '' }}">
-
+                    <li class="nav-item {{ request()->routeIs('admin.employees.*', 'admin.employee-payments.*') ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ request()->routeIs('admin.employees.*', 'admin.employee-payments.*') ? 'active' : '' }}">
                             <i class="nav-icon bi bi-person-badge"></i>
-                            <p>Employees</p>
-
+                            <p>
+                                Employees
+                                <i class="nav-arrow bi bi-chevron-right"></i>
+                            </p>
                         </a>
+
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="{{ route('admin.employees.index') }}"
+                                   class="nav-link {{ request()->routeIs('admin.employees.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-people"></i>
+                                    <p>All Employees</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="{{ route('admin.employee-payments.index') }}"
+                                   class="nav-link {{ request()->routeIs('admin.employee-payments.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-cash-stack"></i>
+                                    <p>Employee Payments</p>
+                                </a>
+                            </li>
+                        </ul>
                     </li>
 
                     <li class="nav-item">
-                        <a href="#" class="nav-link">
-
-                            <i class="nav-icon bi bi-cash-stack"></i>
-                            <p>Expenses</p>
-
-                        </a>
-                    </li>
+    <a href="{{ route('admin.expenses.index') }}"
+       class="nav-link {{ request()->routeIs('admin.expenses.*') ? 'active' : '' }}">
+        <i class="nav-icon bi bi-cash-stack"></i>
+        <p>Expenses</p>
+    </a>
+</li>
 
                     <!-- 8. REPORTS & INTEGRATIONS -->
 
                     <li class="nav-header">Reports &amp; integrations</li>
 
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
-
+                    <li class="nav-item {{ request()->routeIs('admin.reports.*') ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}">
                             <i class="nav-icon bi bi-graph-up"></i>
-                            <p>Sales Reports</p>
-
+                            <p>
+                                Sales Reports
+                                <i class="nav-arrow bi bi-chevron-right"></i>
+                            </p>
                         </a>
-                    </li>
 
-                    <!-- Duplicate Recipes menu removed -->
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="{{ route('admin.reports.dashboard') }}"
+                                   class="nav-link {{ request()->routeIs('admin.reports.dashboard') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-speedometer2"></i>
+                                    <p>Reports Dashboard</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="{{ route('admin.reports.payments') }}"
+                                   class="nav-link {{ request()->routeIs('admin.reports.payments') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-credit-card"></i>
+                                    <p>Payment Report</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="{{ route('admin.reports.transactions') }}"
+                                   class="nav-link {{ request()->routeIs('admin.reports.transactions') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-receipt"></i>
+                                    <p>Sales Transactions</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="{{ route('admin.reports.profit-loss') }}"
+                                   class="nav-link {{ request()->routeIs('admin.reports.profit-loss') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-graph-up-arrow"></i>
+                                    <p>Profit &amp; Loss</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+<!-- Duplicate Recipes menu removed -->
 
                     <!-- 9. SETTINGS -->
 
                     <li class="nav-header">Settings</li>
 
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
+@if(auth('web')->check() && auth('web')->user()->hasPermission('branches.manage'))
+    <li class="nav-item">
+        <a href="{{ route('admin.delivery-areas.index') }}"
+           class="nav-link {{ request()->routeIs('admin.delivery-areas.*') ? 'active' : '' }}">
+            <i class="nav-icon bi bi-geo-alt"></i>
+            <p>Delivery Areas</p>
+        </a>
+    </li>
+     <li class="nav-item {{ request()->routeIs('admin.settings.*') ? 'menu-open' : '' }}">
 
-                            <i class="nav-icon bi bi-gear"></i>
-                            <p>Branch Settings</p>
+    <a href="#"
+       class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
 
-                        </a>
-                    </li>
+        <i class="nav-icon bi bi-gear"></i>
+
+        <p>
+            Settings
+            <i class="nav-arrow bi bi-chevron-right"></i>
+        </p>
+
+    </a>
+
+    <ul class="nav nav-treeview">
+
+        <li class="nav-item">
+            <a href="{{ route('admin.settings.company-branch') }}"
+               class="nav-link {{ request()->routeIs('admin.settings.company-branch') ? 'active' : '' }}">
+                <i class="nav-icon bi bi-circle-fill"></i>
+                <p>Company & Branch Settings</p>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{{ route('admin.settings.delivery') }}"
+               class="nav-link {{ request()->routeIs('admin.settings.delivery') ? 'active' : '' }}">
+                <i class="nav-icon bi bi-circle-fill"></i>
+                <p>Delivery Settings</p>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{{ route('admin.settings.security-access') }}"
+               class="nav-link {{ request()->routeIs('admin.settings.security-access') ? 'active' : '' }}">
+                <i class="nav-icon bi bi-circle-fill"></i>
+                <p>Security & Access Settings</p>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{{ route('admin.settings.backup-recovery') }}"
+               class="nav-link {{ request()->routeIs('admin.settings.backup-recovery') ? 'active' : '' }}">
+                <i class="nav-icon bi bi-circle-fill"></i>
+                <p>Backup & Recovery Settings</p>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{{ route('admin.settings.activity-logs') }}"
+               class="nav-link {{ request()->routeIs('admin.settings.activity-logs') ? 'active' : '' }}">
+                <i class="nav-icon bi bi-circle-fill"></i>
+                <p>Activity Log Settings</p>
+            </a>
+        </li>
+
+    </ul>
+
+</li>
+
+@endif
 
                 </ul>
             </nav>
@@ -997,3 +1125,5 @@
 
 </body>
 </html>
+
+

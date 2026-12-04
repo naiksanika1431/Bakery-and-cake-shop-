@@ -182,6 +182,7 @@ class RolePermissionSeeder extends Seeder
                 'reports.view',
                 'reports.export',
                 'users.manage',
+                'branches.manage',
             ],
 
             'manager' => [

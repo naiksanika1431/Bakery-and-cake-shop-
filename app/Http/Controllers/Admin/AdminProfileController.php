@@ -4,56 +4,80 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class AdminProfileController extends Controller
 {
     public function edit()
     {
+        $user = auth('web')->user()->fresh([
+            'branch',
+            'company',
+            'role',
+        ]);
+
+        abort_unless($user->branch, 403, 'No branch is assigned to this account.');
+
         return view('admin.profile.edit', [
-            'user' => auth('web')->user(),
+            'user' => $user,
+            'branch' => $user->branch,
         ]);
     }
 
     public function update(Request $request)
     {
         $user = auth('web')->user();
+        $branch = $user->branch;
+
+        abort_unless($branch, 403, 'No branch is assigned to this account.');
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => [
-                'required',
-                'email',
-                'max:255',
-                Rule::unique('users', 'email')->ignore($user->id),
-            ],
+            'owner_name' => ['required', 'string', 'max:255'],
+
+            'email' => ['nullable', 'email', 'max:255'],
+
             'phone' => [
+                'required',
+                'string',
+                'regex:/^(?:\+91[\s-]?)?[6-9]\d{9}$/',
+            ],
+
+            'whatsapp_number' => [
                 'nullable',
                 'string',
                 'regex:/^(?:\+91[\s-]?)?[6-9]\d{9}$/',
             ],
         ], [
-            'phone.regex' => 'Enter a valid Indian mobile number with optional +91 country code.',
+            'owner_name.required' => 'Owner name is required.',
+            'phone.required' => 'Owner phone number is required.',
+            'phone.regex' => 'Enter a valid Indian mobile number.',
+            'whatsapp_number.regex' => 'Enter a valid Indian WhatsApp number.',
         ]);
 
-        $phone = $validated['phone'] ?? null;
-
-        if ($phone !== null) {
-            $phone = preg_replace('/[\s-]/', '', $phone);
-
-            if (str_starts_with($phone, '+91')) {
-                $phone = substr($phone, 3);
+        $normalizePhone = function ($number) {
+            if (!$number) {
+                return null;
             }
-        }
 
-        $user->update([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $phone,
-        ]);
+            $number = preg_replace('/[\s-]/', '', $number);
+
+            if (str_starts_with($number, '+91')) {
+                $number = substr($number, 3);
+            }
+
+            return $number;
+        };
+
+        $branch->owner_name = $validated['owner_name'];
+        $branch->email = $validated['email'] ?? null;
+        $branch->phone = $normalizePhone($validated['phone']);
+        $branch->whatsapp_number = $normalizePhone(
+            $validated['whatsapp_number'] ?? null
+        );
+
+        $branch->save();
 
         return redirect()
             ->route('admin.profile.edit')
-            ->with('success', 'Profile updated successfully.');
+            ->with('success', 'Branch owner profile updated successfully.');
     }
 }

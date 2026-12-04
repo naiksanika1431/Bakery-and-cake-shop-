@@ -105,21 +105,19 @@
 
     .cart-item:last-child { border-bottom: 0; }
 
-    .cart-product-image {
+    .cart-product-image,
+    .cart-product-placeholder {
         width: 105px;
         height: 105px;
         border-radius: 16px;
-        object-fit: cover;
         background: var(--blush);
     }
 
+    .cart-product-image { object-fit: cover; }
+
     .cart-product-placeholder {
         display: grid;
-        width: 105px;
-        height: 105px;
         place-items: center;
-        border-radius: 16px;
-        background: var(--blush);
         color: var(--wine);
         font-size: 2rem;
     }
@@ -240,7 +238,8 @@
         font-weight: 800;
     }
 
-    .cart-checkout-btn, .cart-continue-btn {
+    .cart-checkout-btn,
+    .cart-continue-btn {
         display: flex;
         width: 100%;
         min-height: 49px;
@@ -255,11 +254,13 @@
         color: #fff;
         font-size: .88rem;
         font-weight: 700;
+        transition: .2s ease;
     }
 
-    .cart-checkout-btn:disabled {
-        opacity: .55;
-        cursor: not-allowed;
+    .cart-checkout-btn:hover {
+        background: var(--wine-dark);
+        border-color: var(--wine-dark);
+        color: #fff;
     }
 
     .cart-continue-btn {
@@ -321,24 +322,30 @@
     @media(max-width: 767px) {
         .zb-cart { padding: 38px 0 55px; }
         .cart-panel { padding: 17px; }
+
         .cart-item {
             grid-template-columns: 78px minmax(0,1fr);
             gap: 13px;
         }
-        .cart-product-image, .cart-product-placeholder {
+
+        .cart-product-image,
+        .cart-product-placeholder {
             width: 78px;
             height: 78px;
         }
+
         .cart-product-name { font-size: 1.3rem; }
+
         .cart-line-total {
             grid-column: 2;
             text-align: left;
         }
+
         .cart-summary { position: static; }
     }
 
     @media(max-width: 420px) {
-        .cart-item-actions { flex-wrap: wrap; }
+        .cart-item-actions,
         .cart-quantity-form { flex-wrap: wrap; }
     }
 </style>
@@ -396,10 +403,19 @@
                 <div class="cart-empty-icon">
                     <i class="bi bi-shop"></i>
                 </div>
+
                 <h2>Choose Your Bakery Branch</h2>
-                <p>Please select an active branch before viewing your branch-specific shopping cart.</p>
-                <a href="{{ route('customer.products') }}" class="cart-continue-btn" style="max-width:230px;margin:0 auto;">
-                    Explore Products <i class="bi bi-arrow-right"></i>
+
+                <p>
+                    Please select an active branch before viewing your
+                    branch-specific shopping cart.
+                </p>
+
+                <a href="{{ route('customer.products') }}"
+                   class="cart-continue-btn"
+                   style="max-width:230px;margin:0 auto;">
+                    Explore Products
+                    <i class="bi bi-arrow-right"></i>
                 </a>
             </div>
 
@@ -409,10 +425,19 @@
                 <div class="cart-empty-icon">
                     <i class="bi bi-bag-heart"></i>
                 </div>
+
                 <h2>Your Cart is Waiting</h2>
-                <p>You haven't added any delicious treats yet. Let's find something special!</p>
-                <a href="{{ route('customer.products') }}" class="cart-continue-btn" style="max-width:230px;margin:0 auto;">
-                    <i class="bi bi-cake2"></i> Explore Our Products
+
+                <p>
+                    You haven't added any delicious treats yet.
+                    Let's find something special!
+                </p>
+
+                <a href="{{ route('customer.products') }}"
+                   class="cart-continue-btn"
+                   style="max-width:230px;margin:0 auto;">
+                    <i class="bi bi-cake2"></i>
+                    Explore Our Products
                 </a>
             </div>
 
@@ -425,14 +450,18 @@
 
                         <div class="cart-panel-heading">
                             <h2>Your Selection</h2>
-                            <span class="cart-count">{{ $cartItemCount }} items</span>
+                            <span class="cart-count">
+                                {{ $cartItemCount }} items
+                            </span>
                         </div>
 
                         @foreach($cart->items as $item)
                             @php
                                 $product = $item->productVariant?->product;
                                 $image = $product?->image;
-                                $lineTotal = $cartLineTotals[$item->id]['line_total'] ?? ((float) $item->unit_price * (float) $item->quantity);
+
+                                $lineTotal = $cartLineTotals[$item->id]['line_total']
+                                    ?? ((float) $item->unit_price * (float) $item->quantity);
                             @endphp
 
                             <div class="cart-item">
@@ -459,13 +488,14 @@
                                     <h3 class="cart-product-name">
                                         {{ $product?->name ?? 'Bakery Product' }}
                                     </h3>
-<div class="cart-unit-price">
-                                        ₹{{ number_format((float) $item->unit_price, 2) }} each
+
+                                    <div class="cart-unit-price">
+                                        &#8377;{{ number_format((float) $item->unit_price, 2) }} each
                                     </div>
 
                                     <div class="cart-unit-price">
                                         GST ({{ number_format($cartLineTotals[$item->id]['tax_rate'] ?? 0, 2) }}%):
-                                        ₹{{ number_format($cartLineTotals[$item->id]['tax_amount'] ?? 0, 2) }}
+                                        &#8377;{{ number_format($cartLineTotals[$item->id]['tax_amount'] ?? 0, 2) }}
                                     </div>
 
                                     <div class="cart-item-actions">
@@ -476,7 +506,8 @@
                                             @csrf
                                             @method('PATCH')
 
-                                            <label for="quantity-{{ $item->id }}" class="visually-hidden">
+                                            <label for="quantity-{{ $item->id }}"
+                                                   class="visually-hidden">
                                                 Quantity
                                             </label>
 
@@ -487,7 +518,8 @@
                                                 class="cart-quantity-input"
                                                 value="{{ $item->quantity }}"
                                                 min="0.001"
-                                                max="99" step="0.001"
+                                                max="99"
+                                                step="0.001"
                                                 required>
 
                                             <button type="submit" class="cart-small-btn">
@@ -502,7 +534,8 @@
                                             @method('DELETE')
 
                                             <button type="submit" class="cart-remove-btn">
-                                                <i class="bi bi-trash3"></i> Remove
+                                                <i class="bi bi-trash3"></i>
+                                                Remove
                                             </button>
                                         </form>
 
@@ -510,7 +543,7 @@
                                 </div>
 
                                 <div class="cart-line-total">
-                                    ₹{{ number_format($lineTotal, 2) }}
+                                    &#8377;{{ number_format($lineTotal, 2) }}
                                 </div>
 
                             </div>
@@ -531,32 +564,34 @@
 
                         <div class="summary-row">
                             <span>Subtotal</span>
-                            <strong>₹{{ number_format($subtotal, 2) }}</strong>
+                            <strong>&#8377;{{ number_format($subtotal, 2) }}</strong>
                         </div>
 
                         <div class="summary-row">
                             <span>GST</span>
-                            <strong>₹{{ number_format($taxAmount, 2) }}</strong>
+                            <strong>&#8377;{{ number_format($taxAmount, 2) }}</strong>
                         </div>
 
                         <div class="summary-total">
                             <span>Estimated Total</span>
-                            <span>₹{{ number_format($grandTotal, 2) }}</span>
+                            <span>&#8377;{{ number_format($grandTotal, 2) }}</span>
                         </div>
 
-                        <button type="button" class="cart-checkout-btn" disabled
-                                title="Checkout will be activated in the next step">
+                        <a href="{{ route('customer.checkout.index') }}"
+                           class="cart-checkout-btn">
                             Proceed to Checkout
                             <i class="bi bi-arrow-right"></i>
-                        </button>
+                        </a>
 
-                        <a href="{{ route('customer.products') }}" class="cart-continue-btn">
+                        <a href="{{ route('customer.products') }}"
+                           class="cart-continue-btn">
                             <i class="bi bi-arrow-left"></i>
                             Continue Shopping
                         </a>
 
                         <p class="cart-checkout-note">
-                            Delivery charges, applicable taxes and final order details will be confirmed during checkout.
+                            Delivery charges, applicable taxes and final
+                            order details will be confirmed during checkout.
                         </p>
 
                     </aside>
@@ -570,5 +605,3 @@
 </section>
 
 @endsection
-
-

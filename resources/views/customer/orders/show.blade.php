@@ -1,4 +1,4 @@
-﻿@extends('layouts.customer.app')
+@extends('layouts.customer.app')
 
 @section('title', 'Order Details | ZAPCODEX Bakery')
 
@@ -173,6 +173,13 @@
                         <span>PAYMENT STATUS</span>
                         <strong>{{ $order['payment_status'] }}</strong>
                     </div>
+
+                    @if(strtolower($order['payment_method'] ?? '') === 'online' && strtolower($order['payment_status'] ?? '') !== 'paid')
+                        <div class="alert alert-warning mt-2">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Online payment is not configured yet. Your order is recorded as unpaid. Please contact the bakery for payment instructions.
+                        </div>
+                    @endif
 
                     <div class="price-row">
                         <span>Amount Paid</span>

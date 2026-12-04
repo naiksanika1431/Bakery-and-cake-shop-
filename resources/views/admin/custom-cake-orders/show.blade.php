@@ -59,15 +59,29 @@
         'completed' => 'Mark as Completed',
     ];
 
-    $adminPhone = auth('web')->user()?->phone;
-    $customerWhatsapp = preg_replace('/\D+/', '', (string) $order->customer_phone);
+    $adminPhone = preg_replace(
+        '/\D+/',
+        '',
+        (string) (auth('web')->user()?->fresh()?->phone ?? '')
+    );
+
+    if (strlen($adminPhone) === 10) {
+        $adminPhone = '91' . $adminPhone;
+    }
+
+    $validAdminPhone = preg_match('/^91[6-9]\d{9}$/', $adminPhone) === 1;
+
+    $customerWhatsapp = preg_replace(
+        '/\D+/',
+        '',
+        (string) $order->customer_phone
+    );
 
     if (strlen($customerWhatsapp) === 10) {
         $customerWhatsapp = '91' . $customerWhatsapp;
     }
 
     $validCustomerWhatsapp = preg_match('/^91[6-9]\d{9}$/', $customerWhatsapp) === 1;
-    $validAdminPhone = !empty($adminPhone);
 
     $fulfilment = ucfirst($cake?->fulfilment_type ?? $order->order_type ?? 'Pickup');
 @endphp

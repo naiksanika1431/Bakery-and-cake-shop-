@@ -6,6 +6,7 @@ use App\Http\Controllers\Customer\ShopController;
 use App\Http\Controllers\Customer\CartController;
 use App\Http\Controllers\Customer\CustomerAuthController;
 use App\Http\Controllers\Customer\CustomerOrderController;
+use App\Http\Controllers\Customer\CustomerCheckoutController;
 use App\Http\Controllers\Customer\CustomCakeOrderController as CustomerCustomCakeOrderController;
 
 use App\Http\Controllers\Admin\CategoryController;
@@ -24,10 +25,15 @@ use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\SupplierPurchaseController;
 use App\Http\Controllers\Admin\CustomCakeOrderController;
 use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\EmployeePaymentController;
+use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\RecipeController;
 use App\Http\Controllers\Admin\CouponController;
+use App\Http\Controllers\Admin\DeliveryAreaController;
 use App\Http\Controllers\Admin\WastageController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\SettingsController;
 // ==========================================
 // ADMIN / STAFF AUTHENTICATION
 // ==========================================
@@ -67,6 +73,29 @@ Route::prefix('admin')
 
         // Admin Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        // ADMIN SETTINGS
+        Route::get('/settings', [SettingsController::class, 'index'])
+            ->name('settings.index');
+
+        Route::get('/settings/company-branch', [SettingsController::class, 'companyBranch'])
+            ->name('settings.company-branch');
+
+
+        Route::put('/settings/branch/{branch}', [SettingsController::class, 'updateBranch'])
+            ->name('settings.branch.update');
+
+        Route::get('/settings/delivery', [SettingsController::class, 'delivery'])
+            ->name('settings.delivery');
+
+        Route::get('/settings/security-access', [SettingsController::class, 'securityAccess'])
+            ->name('settings.security-access');
+
+        Route::get('/settings/backup-recovery', [SettingsController::class, 'backupRecovery'])
+            ->name('settings.backup-recovery');
+
+        Route::get('/settings/activity-logs', [SettingsController::class, 'activityLogs'])
+            ->name('settings.activity-logs');
 
         // STOCK MANAGEMENT - READ ONLY OVERVIEW
         Route::get('/stock', [StockController::class, 'index'])
@@ -257,6 +286,104 @@ Route::prefix('supplier-purchases')
 
         Route::resource('employees', EmployeeController::class);
 
+        // EMPLOYEE PAYMENT MANAGEMENT
+        Route::get('/employee-payments', [EmployeePaymentController::class, 'index'])->name('employee-payments.index');
+        Route::get('/employee-payments/create', [EmployeePaymentController::class, 'create'])->name('employee-payments.create');
+        Route::post('/employee-payments', [EmployeePaymentController::class, 'store'])->name('employee-payments.store');
+        Route::get('/employee-payments/{payment}', [EmployeePaymentController::class, 'show'])->whereNumber('payment')->name('employee-payments.show');
+        // ==========================================
+
+// ==========================================
+// SALES & FINANCIAL REPORTS
+// ==========================================
+
+Route::prefix('reports')
+    ->name('reports.')
+    ->middleware('permission:reports.view')
+    ->controller(ReportController::class)
+    ->group(function () {
+        Route::get('/', 'dashboard')->name('dashboard');
+
+        Route::get('/daily', 'daily')->name('daily');
+        Route::get('/monthly', 'monthly')->name('monthly');
+        Route::get('/products', 'products')->name('products');
+        Route::get('/branches', 'branches')->name('branches');
+          Route::get('/payments', 'payments')->name('payments');
+          Route::get('/transactions', 'transactions')->name('transactions');
+          Route::get('/profit-loss', 'profitLoss')->name('profit-loss');
+    });
+        // EXPENSE MANAGEMENT
+        // ==========================================
+
+        Route::get('/expenses', [ExpenseController::class, 'index'])
+            ->name('expenses.index');
+
+        Route::get('/expenses/create', [ExpenseController::class, 'create'])
+            ->name('expenses.create');
+
+        Route::get('/expenses/categories/create', [ExpenseController::class, 'createCategory'])
+            ->name('expenses.categories.create');
+
+        Route::get('/expenses/{id}/edit', [ExpenseController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('expenses.edit');
+
+        Route::get('/expenses/{id}', [ExpenseController::class, 'show'])
+            ->whereNumber('id')
+            ->name('expenses.show');
+
+        Route::get('/expenses/export', [ExpenseController::class, 'export'])
+            ->name('expenses.export');
+
+        Route::post('/expenses', [ExpenseController::class, 'store'])
+            ->name('expenses.store');
+
+        Route::put('/expenses/{id}', [ExpenseController::class, 'update'])
+            ->name('expenses.update');
+
+        Route::patch('/expenses/{id}/status', [ExpenseController::class, 'updateStatus'])
+            ->name('expenses.status');
+
+        Route::delete('/expenses/{id}', [ExpenseController::class, 'destroy'])
+            ->name('expenses.destroy');
+
+        // EXPENSE CATEGORY MANAGEMENT
+        Route::post('/expenses/categories', [ExpenseController::class, 'storeCategory'])
+            ->name('expenses.categories.store');
+
+        Route::put('/expenses/categories/{id}', [ExpenseController::class, 'updateCategory'])
+            ->name('expenses.categories.update');
+
+        Route::delete('/expenses/categories/{id}', [ExpenseController::class, 'destroyCategory'])
+            ->name('expenses.categories.destroy');
+
+        // ==========================================
+        // BRANCH DELIVERY AREA MANAGEMENT
+        // ==========================================
+
+        Route::get('/delivery-areas', [DeliveryAreaController::class, 'index'])
+            ->middleware('permission:branches.manage')
+            ->name('delivery-areas.index');
+
+        Route::post('/delivery-areas', [DeliveryAreaController::class, 'store'])
+            ->middleware('permission:branches.manage')
+            ->name('delivery-areas.store');
+
+        Route::put('/delivery-areas/{id}', [DeliveryAreaController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware('permission:branches.manage')
+            ->name('delivery-areas.update');
+
+        Route::patch('/delivery-areas/{id}/status', [DeliveryAreaController::class, 'toggleStatus'])
+            ->whereNumber('id')
+            ->middleware('permission:branches.manage')
+            ->name('delivery-areas.status');
+
+        Route::delete('/delivery-areas/{id}', [DeliveryAreaController::class, 'destroy'])
+            ->whereNumber('id')
+            ->middleware('permission:branches.manage')
+            ->name('delivery-areas.destroy');
+
         // ==========================================
         // RECIPE MANAGEMENT
         // ==========================================
@@ -353,6 +480,13 @@ Route::middleware('auth:customer')->group(function () {
         ->whereNumber('id')
         ->name('customer.cart.remove');
 
+    // Customer Checkout
+    Route::get('/shop/checkout', [CustomerCheckoutController::class, 'index'])
+        ->name('customer.checkout.index');
+
+    Route::post('/shop/checkout', [CustomerCheckoutController::class, 'store'])
+        ->name('customer.checkout.store');
+
     Route::get('/shop/my-orders', [CustomerOrderController::class, 'index'])
         ->name('customer.orders.index');
 
@@ -412,5 +546,9 @@ Route::get('/shop/contact', function () {
 Route::get('/', function () {
     return redirect()->route('super-admin.dashboard');
 });
+
+
+
+
 
 

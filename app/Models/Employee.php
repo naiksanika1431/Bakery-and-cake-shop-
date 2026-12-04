@@ -50,4 +50,9 @@ class Employee extends Model
     {
         return $this->belongsTo(Branch::class);
     }
+
+    public function payments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(EmployeePayment::class);
+    }
 }

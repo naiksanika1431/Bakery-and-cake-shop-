@@ -158,7 +158,6 @@ class CartController extends Controller
             $cart = Cart::where('company_id', $company->id)
                 ->where('customer_account_id', auth('customer')->id())
                 ->where('branch_id', $branch->id)
-                ->where('status', 'active')
                 ->lockForUpdate()
                 ->first();
 
@@ -167,6 +166,10 @@ class CartController extends Controller
                     'company_id' => $company->id,
                     'customer_account_id' => auth('customer')->id(),
                     'branch_id' => $branch->id,
+                    'status' => 'active',
+                ]);
+            } elseif ($cart->status !== 'active') {
+                $cart->update([
                     'status' => 'active',
                 ]);
             }
@@ -341,5 +344,6 @@ class CartController extends Controller
             ->find($branchId);
     }
 }
+
 
 

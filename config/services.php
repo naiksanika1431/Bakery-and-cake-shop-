@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 return [
 
@@ -48,4 +48,24 @@ return [
         'auth_key' => env('MSG91_AUTH_KEY'),
         'template_id' => env('MSG91_TEMPLATE_ID'),
     ],
+
+    'razorpay' => [
+        'key' => env('RAZORPAY_KEY'),
+        'secret' => env('RAZORPAY_SECRET'),
+        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+        'enabled' => env('RAZORPAY_ENABLED', false),
+    ],
+
+    'cashfree' => [
+        'app_id' => env('CASHFREE_APP_ID'),
+        'secret_key' => env('CASHFREE_SECRET_KEY'),
+        'api_version' => env('CASHFREE_API_VERSION', '2025-01-01'),
+        'environment' => env('CASHFREE_ENV', 'sandbox'),
+        'enabled' => env('CASHFREE_ENABLED', false),
+    ],
+    'cod' => [
+        'enabled' => env('PAYMENT_COD_ENABLED', true),
+    ],
+
 ];
+
