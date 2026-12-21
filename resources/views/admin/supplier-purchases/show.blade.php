@@ -397,6 +397,19 @@
 
             </form>
 
+            <form method="POST"
+                  action="{{ route('admin.supplier-purchases.cancel', $purchase) }}"
+                  class="mt-3"
+                  onsubmit="return confirm('Are you sure you want to cancel this purchase?');">
+
+                @csrf
+
+                <button type="submit" class="btn btn-outline-danger">
+                    Cancel Purchase
+                </button>
+
+            </form>
+
         </div>
     @elseif($purchase->status === 'received')
         <div class="alert alert-success">

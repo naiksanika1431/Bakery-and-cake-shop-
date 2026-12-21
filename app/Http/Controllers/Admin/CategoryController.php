@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Company;
 use App\Services\CloudinaryService;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -142,7 +143,19 @@ class CategoryController extends Controller
 
         $validated['company_id'] = $company->id;
 
-        Category::create($validated);
+        $category = Category::create($validated);
+
+        app(ActivityLogService::class)->log(
+            'created',
+            'Categories',
+            "Category '{$category->name}' was created.",
+            $category,
+            [
+                'category_name' => $category->name,
+                'status' => $category->status,
+                'parent_id' => $category->parent_id,
+            ]
+        );
 
         return redirect()
             ->route('admin.categories.index')
@@ -243,6 +256,18 @@ class CategoryController extends Controller
 
         $category->update($validated);
 
+        app(ActivityLogService::class)->log(
+            'updated',
+            'Categories',
+            "Category '{$category->name}' was updated.",
+            $category,
+            [
+                'category_name' => $category->name,
+                'status' => $category->status,
+                'parent_id' => $category->parent_id,
+            ]
+        );
+
         return redirect()
             ->route('admin.categories.index')
             ->with('success', 'Category updated successfully.');
@@ -265,6 +290,17 @@ class CategoryController extends Controller
         }
 
         $category->delete();
+
+        app(ActivityLogService::class)->log(
+            'deleted',
+            'Categories',
+            "Category '{$category->name}' was deleted.",
+            $category,
+            [
+                'category_name' => $category->name,
+                'status' => $category->status,
+            ]
+        );
 
         return redirect()
             ->route('admin.categories.index')

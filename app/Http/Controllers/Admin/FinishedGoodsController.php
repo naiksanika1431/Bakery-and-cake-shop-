@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\Company;
 use App\Models\StockMovement;
+use App\Services\ActivityLogService;
 use App\Services\LowStockAlertService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -157,6 +158,28 @@ class FinishedGoodsController extends Controller
                 'notes' => 'Stock added directly from Finished Goods page.',
                 'user_id' => $user->id,
             ]);
+
+            $product = $branchProduct->productVariant?->product;
+            $variant = $branchProduct->productVariant;
+
+            app(ActivityLogService::class)->log(
+                'inventory_adjusted',
+                'Inventory',
+                "Finished goods stock increased for " .
+                    ($product?->name ?? 'Unknown product') . " - " .
+                    ($variant?->variant_name ?? 'Unknown variant') . ".",
+                $branchProduct,
+                [
+                    'product_name' => $product?->name,
+                    'variant_name' => $variant?->variant_name,
+                    'previous_stock' => $before,
+                    'added_quantity' => $addedQuantity,
+                    'new_stock' => $after,
+                    'min_stock' => (float) $branchProduct->min_stock,
+                ],
+                (int) $branchProduct->branch_id,
+                (int) $company->id
+            );
 
             $lowStockAlertService->sync($branchProduct);
         });

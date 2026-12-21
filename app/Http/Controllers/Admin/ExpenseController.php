@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -340,7 +341,22 @@ class ExpenseController extends Controller
 
         unset($validated['receipt']);
 
-        Expense::create($validated);
+        $expense = Expense::create($validated);
+
+        app(ActivityLogService::class)->log(
+            'created',
+            'Expenses',
+            "Expense '{$expense->expense_no}' was created.",
+            $expense,
+            [
+                'expense_no' => $expense->expense_no,
+                'category_id' => $expense->expense_category_id,
+                'expense_date' => $expense->expense_date?->format('Y-m-d'),
+                'payment_status' => $expense->payment_status,
+            ],
+            (int) $expense->branch_id,
+            (int) $company->id
+        );
 
         return redirect()
             ->route('admin.expenses.index')
@@ -399,6 +415,21 @@ class ExpenseController extends Controller
 
         $expense->update($validated);
 
+        app(ActivityLogService::class)->log(
+            'updated',
+            'Expenses',
+            "Expense '{$expense->expense_no}' was updated.",
+            $expense,
+            [
+                'expense_no' => $expense->expense_no,
+                'category_id' => $expense->expense_category_id,
+                'expense_date' => $expense->expense_date?->format('Y-m-d'),
+                'payment_status' => $expense->payment_status,
+            ],
+            (int) $expense->branch_id,
+            (int) $company->id
+        );
+
         return redirect()
             ->route('admin.expenses.index')
             ->with('success', 'Expense updated successfully.');
@@ -428,6 +459,19 @@ class ExpenseController extends Controller
 
         $expense->save();
 
+        app(ActivityLogService::class)->log(
+            'status_changed',
+            'Expenses',
+            "Payment status for expense '{$expense->expense_no}' changed to '{$expense->payment_status}'.",
+            $expense,
+            [
+                'expense_no' => $expense->expense_no,
+                'payment_status' => $expense->payment_status,
+            ],
+            (int) $expense->branch_id,
+            (int) $company->id
+        );
+
         return redirect()
             ->route('admin.expenses.index')
             ->with('success', 'Expense payment status updated successfully.');
@@ -443,7 +487,22 @@ class ExpenseController extends Controller
             Storage::disk('public')->delete($expense->receipt_path);
         }
 
+        $expenseNo = $expense->expense_no;
+        $expenseBranchId = $expense->branch_id;
+
         $expense->delete();
+
+        app(ActivityLogService::class)->log(
+            'deleted',
+            'Expenses',
+            "Expense '{$expenseNo}' was deleted.",
+            null,
+            [
+                'expense_no' => $expenseNo,
+            ],
+            (int) $expenseBranchId,
+            (int) $company->id
+        );
 
         return redirect()
             ->route('admin.expenses.index')
@@ -466,13 +525,26 @@ class ExpenseController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
-        ExpenseCategory::create([
+        $category = ExpenseCategory::create([
             'company_id' => $company->id,
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'status' => true,
             'created_by' => $user->id,
         ]);
+
+        app(ActivityLogService::class)->log(
+            'created',
+            'Expense Categories',
+            "Expense category '{$category->name}' was created.",
+            $category,
+            [
+                'category_name' => $category->name,
+                'status' => $category->status,
+            ],
+            null,
+            (int) $company->id
+        );
 
         return redirect()
             ->route('admin.expenses.index')
@@ -501,6 +573,19 @@ class ExpenseController extends Controller
 
         $category->update($validated);
 
+        app(ActivityLogService::class)->log(
+            'updated',
+            'Expense Categories',
+            "Expense category '{$category->name}' was updated.",
+            $category,
+            [
+                'category_name' => $category->name,
+                'status' => $category->status,
+            ],
+            null,
+            (int) $company->id
+        );
+
         return redirect()
             ->route('admin.expenses.index')
             ->with('success', 'Expense category updated successfully.');
@@ -519,7 +604,23 @@ class ExpenseController extends Controller
                 ->with('error', 'This category cannot be deleted because expenses are linked to it. You can deactivate it instead.');
         }
 
+        $categoryName = $category->name;
+        $categoryId = $category->id;
+
         $category->delete();
+
+        app(ActivityLogService::class)->log(
+            'deleted',
+            'Expense Categories',
+            "Expense category '{$categoryName}' was deleted.",
+            null,
+            [
+                'category_name' => $categoryName,
+                'category_id' => $categoryId,
+            ],
+            null,
+            (int) $company->id
+        );
 
         return redirect()
             ->route('admin.expenses.index')

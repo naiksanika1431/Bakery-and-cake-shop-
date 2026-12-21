@@ -7,6 +7,7 @@
 @section('content')
 
 @php
+    $isSuperAdmin = auth('web')->user()?->role?->role_code === 'super_admin';
     $oldVariants = old('variants', $product->productVariants->map(function ($variant) use ($branches) {
         $branchSettings = [];
 
@@ -263,6 +264,7 @@
                             <label class="form-label">Product Type *</label>
 
                             @php
+    $isSuperAdmin = auth('web')->user()?->role?->role_code === 'super_admin';
                                 $productTypes = [
                                     'finished_good' => 'Finished Good',
                                     'raw_material' => 'Raw Material',
@@ -503,29 +505,31 @@
                                     </select>
                                 </div>
 
-                                <div class="col-md-4">
-                                    <label class="form-label">Default Selling Price *</label>
-                                    <input type="number"
-                                           name="variants[{{ $index }}][default_selling_price]"
-                                           class="form-control"
-                                           value="{{ $variant['default_selling_price'] ?? '' }}"
-                                           min="0"
-                                           step="0.01"
-                                           placeholder="0.00"
-                                           required>
-                                </div>
+                                @if($isSuperAdmin)
+                                    <div class="col-md-4">
+                                        <label class="form-label">Default Selling Price *</label>
+                                        <input type="number"
+                                               name="variants[{{ $index }}][default_selling_price]"
+                                               class="form-control"
+                                               value="{{ $variant['default_selling_price'] ?? '' }}"
+                                               min="0"
+                                               step="0.01"
+                                               placeholder="0.00"
+                                               required>
+                                    </div>
 
-                                <div class="col-md-4">
-                                    <label class="form-label">Cost Price *</label>
-                                    <input type="number"
-                                           name="variants[{{ $index }}][cost_price]"
-                                           class="form-control"
-                                           value="{{ $variant['cost_price'] ?? '0' }}"
-                                           min="0"
-                                           step="0.01"
-                                           placeholder="0.00"
-                                           required>
-                                </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Cost Price *</label>
+                                        <input type="number"
+                                               name="variants[{{ $index }}][cost_price]"
+                                               class="form-control"
+                                               value="{{ $variant['cost_price'] ?? '0' }}"
+                                               min="0"
+                                               step="0.01"
+                                               placeholder="0.00"
+                                               required>
+                                    </div>
+                                @endif
 
                             </div>
 
@@ -539,6 +543,7 @@
                             @foreach($branches as $branchIndex => $branch)
 
                                 @php
+    $isSuperAdmin = auth('web')->user()?->role?->role_code === 'super_admin';
                                     $branchSettings = $variant['branches'][$branchIndex] ?? [];
                                 @endphp
 

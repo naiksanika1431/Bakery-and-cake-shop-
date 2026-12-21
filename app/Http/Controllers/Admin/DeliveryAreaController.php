@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\BranchDeliveryArea;
 use App\Models\Company;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -112,7 +113,22 @@ class DeliveryAreaController extends Controller
 
         $validated['branch_id'] = $branch->id;
 
-        BranchDeliveryArea::create($validated);
+        $area = BranchDeliveryArea::create($validated);
+
+        app(ActivityLogService::class)->log(
+            'created',
+            'Delivery Areas',
+            "Delivery area for pincode '{$area->pincode}' was created.",
+            $area,
+            [
+                'pincode' => $area->pincode,
+                'delivery_charge' => (float) $area->delivery_charge,
+                'minimum_order_amount' => (float) $area->minimum_order_amount,
+                'is_active' => (bool) $area->is_active,
+            ],
+            (int) $branch->id,
+            (int) $company->id
+        );
 
         return redirect()
             ->route('admin.delivery-areas.index', ['branch_id' => $branch->id])
@@ -142,6 +158,21 @@ class DeliveryAreaController extends Controller
 
         $area->update($validated);
 
+        app(ActivityLogService::class)->log(
+            'updated',
+            'Delivery Areas',
+            "Delivery area for pincode '{$area->pincode}' was updated.",
+            $area,
+            [
+                'pincode' => $area->pincode,
+                'delivery_charge' => (float) $area->delivery_charge,
+                'minimum_order_amount' => (float) $area->minimum_order_amount,
+                'is_active' => (bool) $area->is_active,
+            ],
+            (int) $branch->id,
+            (int) $company->id
+        );
+
         return redirect()
             ->route('admin.delivery-areas.index', ['branch_id' => $branch->id])
             ->with('success', 'Delivery area updated successfully.');
@@ -155,9 +186,26 @@ class DeliveryAreaController extends Controller
         $area = BranchDeliveryArea::where('branch_id', $branch->id)
             ->findOrFail($id);
 
+        $oldStatus = (bool) $area->is_active;
+        $newStatus = !$oldStatus;
+
         $area->update([
-            'is_active' => !$area->is_active,
+            'is_active' => $newStatus,
         ]);
+
+        app(ActivityLogService::class)->log(
+            'status_changed',
+            'Delivery Areas',
+            "Delivery area '{$area->pincode}' status changed from '" . ($oldStatus ? 'active' : 'inactive') . "' to '" . ($newStatus ? 'active' : 'inactive') . "'.",
+            $area,
+            [
+                'pincode' => $area->pincode,
+                'old_status' => $oldStatus,
+                'new_status' => $newStatus,
+            ],
+            (int) $branch->id,
+            (int) $company->id
+        );
 
         return redirect()
             ->route('admin.delivery-areas.index', ['branch_id' => $branch->id])
@@ -172,7 +220,23 @@ class DeliveryAreaController extends Controller
         $area = BranchDeliveryArea::where('branch_id', $branch->id)
             ->findOrFail($id);
 
+        $pincode = $area->pincode;
+        $areaId = $area->id;
+
         $area->delete();
+
+        app(ActivityLogService::class)->log(
+            'deleted',
+            'Delivery Areas',
+            "Delivery area for pincode '{$pincode}' was deleted.",
+            null,
+            [
+                'pincode' => $pincode,
+                'delivery_area_id' => $areaId,
+            ],
+            (int) $branch->id,
+            (int) $company->id
+        );
 
         return redirect()
             ->route('admin.delivery-areas.index', ['branch_id' => $branch->id])

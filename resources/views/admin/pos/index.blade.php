@@ -515,11 +515,11 @@
                 <label>Invoice Type</label>
                 <div class="pos-tax-options">
                     <label>
-                        <input type="radio" name="invoice_type" value="gst" checked>
+                        <input type="radio" name="invoice_type" value="gst">
                         GST Invoice
                     </label>
                     <label>
-                        <input type="radio" name="invoice_type" value="non_gst">
+                        <input type="radio" name="invoice_type" value="non_gst" checked>
                         Non-GST
                     </label>
                 </div>
@@ -1867,7 +1867,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }),
             customer_id: customer.customer_id || null,
             customer_name: customer.customer_name,
-            invoice_type: document.querySelector('input[name="invoice_type"]:checked')?.value || 'gst',
+            invoice_type: document.querySelector('input[name="invoice_type"]:checked')?.value || 'non_gst',
             discount_type: billDiscountType,
             discount_value: billDiscountValue,
             payment_method: method,
@@ -1971,6 +1971,8 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endpush
+
+
 
 
 

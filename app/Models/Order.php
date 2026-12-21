@@ -15,9 +15,35 @@ class Order extends Model
         'customer_id',
         'customer_account_id',
         'order_number',
+        'invoice_number',
+
+        // Customer details
         'customer_name',
         'customer_email',
         'customer_phone',
+
+        // Invoice seller snapshot
+        'seller_name',
+        'seller_gstin',
+        'seller_address',
+        'seller_city',
+        'seller_state',
+        'seller_pincode',
+        'seller_state_code',
+
+        // Invoice buyer snapshot
+        'buyer_gstin',
+        'buyer_address',
+        'buyer_city',
+        'buyer_state',
+        'buyer_pincode',
+
+        // Place of supply
+        'place_of_supply',
+        'place_of_supply_state_code',
+        'gst_supply_type',
+
+        // Order information
         'order_type',
         'invoice_type',
         'delivery_address',
@@ -27,17 +53,25 @@ class Order extends Model
         'order_status',
         'payment_status',
         'payment_method',
+
+        // Amounts
         'subtotal',
         'discount',
         'tax_amount',
+        'cgst_amount',
+        'sgst_amount',
+        'igst_amount',
         'delivery_charge',
         'grand_total',
+
+        // Quotation information
         'advance_requested',
         'expected_completion_at',
         'admin_notes',
         'quotation_status',
         'customer_responded_at',
         'customer_rejection_reason',
+
         'notes',
         'scheduled_at',
         'placed_at',
@@ -49,9 +83,13 @@ class Order extends Model
             'subtotal' => 'decimal:2',
             'discount' => 'decimal:2',
             'tax_amount' => 'decimal:2',
+            'cgst_amount' => 'decimal:2',
+            'sgst_amount' => 'decimal:2',
+            'igst_amount' => 'decimal:2',
             'delivery_charge' => 'decimal:2',
             'grand_total' => 'decimal:2',
             'advance_requested' => 'decimal:2',
+
             'expected_completion_at' => 'datetime',
             'customer_responded_at' => 'datetime',
             'scheduled_at' => 'datetime',

@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Models\Employee;
 use App\Models\EmployeePayment;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -318,6 +319,23 @@ class EmployeePaymentController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
         });
+
+        app(ActivityLogService::class)->log(
+            'created',
+            'Employee Payments',
+            "Employee payment '{$payment->payment_number}' was recorded for employee '{$employee->employee_code}'.",
+            $payment,
+            [
+                'payment_number' => $payment->payment_number,
+                'employee_code' => $employee->employee_code,
+                'period_start' => $payment->period_start?->format('Y-m-d'),
+                'period_end' => $payment->period_end?->format('Y-m-d'),
+                'payment_status' => $payment->payment_status,
+                'payment_method' => $payment->payment_method,
+            ],
+            $payment->branch_id ? (int) $payment->branch_id : null,
+            (int) $company->id
+        );
 
         return redirect()
             ->route('admin.employee-payments.show', $payment->id)

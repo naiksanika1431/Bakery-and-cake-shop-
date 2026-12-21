@@ -11,6 +11,7 @@ use App\Models\CustomCakeDetail;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -467,6 +468,20 @@ class CustomCakeOrderController extends Controller
             Storage::disk('public')->delete($oldImagePath);
         }
 
+        app(ActivityLogService::class)->log(
+            'cake_order_updated',
+            'Custom Cake Orders',
+            "Custom cake order {$order->order_number} was updated.",
+            $order,
+            [
+                'order_number' => $order->order_number,
+                'order_type' => $order->order_type,
+                'scheduled_at' => $order->scheduled_at?->toDateTimeString(),
+            ],
+            (int) $context['branch_id'],
+            (int) $context['company_id']
+        );
+
         return redirect()
             ->route('admin.custom-cake-orders.show', $order->id)
             ->with('success', 'Custom cake order updated successfully. Its quotation remains a draft.');
@@ -516,6 +531,21 @@ class CustomCakeOrderController extends Controller
             $order->admin_notes = $validated['admin_notes'] ?? null;
             $order->quotation_status = 'draft';
             $order->save();
+
+            app(ActivityLogService::class)->log(
+                'quotation_updated',
+                'Custom Cake Orders',
+                "Quotation updated for custom cake order {$order->order_number}.",
+                $order,
+                [
+                    'order_number' => $order->order_number,
+                    'grand_total' => (float) $order->grand_total,
+                    'advance_requested' => (float) $order->advance_requested,
+                    'expected_completion_at' => $order->expected_completion_at?->toDateTimeString(),
+                ],
+                (int) $context['branch_id'],
+                (int) $context['company_id']
+            );
         });
 
         return redirect()
@@ -554,6 +584,20 @@ class CustomCakeOrderController extends Controller
                 'updated_by' => auth('web')->id(),
                 'notes' => 'Quotation manually sent to customer via an external channel.',
             ]);
+
+            app(ActivityLogService::class)->log(
+                'quotation_sent',
+                'Custom Cake Orders',
+                "Quotation for custom cake order {$order->order_number} was marked as sent.",
+                $order,
+                [
+                    'order_number' => $order->order_number,
+                    'quotation_status' => 'sent',
+                    'grand_total' => (float) $order->grand_total,
+                ],
+                (int) $context['branch_id'],
+                (int) $context['company_id']
+            );
         });
 
         return redirect()
@@ -607,6 +651,20 @@ class CustomCakeOrderController extends Controller
                 'updated_by' => auth('web')->id(),
                 'notes' => $validated['status_note'] ?? 'Custom cake order status updated.',
             ]);
+
+            app(ActivityLogService::class)->log(
+                'production_changed',
+                'Production',
+                "Custom cake order {$order->order_number} status changed from {$oldStatus} to {$newStatus}.",
+                $order,
+                [
+                    'order_number' => $order->order_number,
+                    'previous_status' => $oldStatus,
+                    'new_status' => $newStatus,
+                ],
+                (int) $context['branch_id'],
+                (int) $context['company_id']
+            );
         });
 
         return redirect()

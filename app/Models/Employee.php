@@ -55,4 +55,5 @@ class Employee extends Model
     {
         return $this->hasMany(EmployeePayment::class);
     }
+
 }

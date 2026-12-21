@@ -13,6 +13,7 @@ use App\Models\RecipeIngredient;
 use App\Models\RecipeStep;
 use App\Models\RecipeVersion;
 use App\Models\Unit;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -162,6 +163,22 @@ class RecipeController extends Controller
             return $recipe;
         });
 
+        app(ActivityLogService::class)->log(
+            'created',
+            'Recipes',
+            "Recipe '{$recipe->recipe_name}' ({$recipe->recipe_code}) was created.",
+            $recipe,
+            [
+                'recipe_name' => $recipe->recipe_name,
+                'recipe_code' => $recipe->recipe_code,
+                'category' => $recipe->category,
+                'status' => $recipe->status,
+                'version' => $recipe->version,
+            ],
+            $recipe->branch_id ? (int) $recipe->branch_id : null,
+            (int) $company->id
+        );
+
         return redirect()
             ->route('admin.recipes.show', $recipe)
             ->with('success', 'Recipe created successfully. Inventory stock was not changed.');
@@ -278,6 +295,22 @@ class RecipeController extends Controller
             $this->recordVersion($recipe, $data['change_summary'] ?? 'Recipe updated');
         });
 
+        app(ActivityLogService::class)->log(
+            'updated',
+            'Recipes',
+            "Recipe '{$recipe->recipe_name}' ({$recipe->recipe_code}) was updated.",
+            $recipe,
+            [
+                'recipe_name' => $recipe->recipe_name,
+                'recipe_code' => $recipe->recipe_code,
+                'category' => $recipe->category,
+                'status' => $recipe->status,
+                'version' => $recipe->version,
+            ],
+            $recipe->branch_id ? (int) $recipe->branch_id : null,
+            (int) $company->id
+        );
+
         return redirect()
             ->route('admin.recipes.show', $recipe)
             ->with('success', 'Recipe updated. A new version was saved; inventory stock was not changed.');
@@ -291,7 +324,27 @@ class RecipeController extends Controller
             Storage::disk('public')->delete($recipe->image);
         }
 
+        $recipeName = $recipe->recipe_name;
+        $recipeCode = $recipe->recipe_code;
+        $recipeBranchId = $recipe->branch_id;
+        $recipeCompanyId = $recipe->company_id;
+        $recipeVersion = $recipe->version;
+
         $recipe->delete();
+
+        app(ActivityLogService::class)->log(
+            'deleted',
+            'Recipes',
+            "Recipe '{$recipeName}' ({$recipeCode}) was deleted.",
+            null,
+            [
+                'recipe_name' => $recipeName,
+                'recipe_code' => $recipeCode,
+                'version' => $recipeVersion,
+            ],
+            $recipeBranchId ? (int) $recipeBranchId : null,
+            (int) $recipeCompanyId
+        );
 
         return redirect()
             ->route('admin.recipes.index')

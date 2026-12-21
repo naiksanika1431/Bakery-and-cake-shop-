@@ -1,4 +1,4 @@
-@php
+﻿@php
     $adminUser = auth('web')->user();
     $adminBranch = $adminUser?->branch;
     $adminDisplayName = $adminBranch?->owner_name ?: ($adminUser?->name ?: 'Admin');
@@ -9,6 +9,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    @include('admin.partials.favicon')
 
     <title>@yield('title', 'Branch Admin Dashboard') | {{ $adminBranch?->branch_name ?? 'ZAPCODEX Bakery' }}</title>
 
@@ -946,19 +948,12 @@
             </a>
         </li>
 
-        <li class="nav-item">
-            <a href="{{ route('admin.settings.delivery') }}"
-               class="nav-link {{ request()->routeIs('admin.settings.delivery') ? 'active' : '' }}">
-                <i class="nav-icon bi bi-circle-fill"></i>
-                <p>Delivery Settings</p>
-            </a>
-        </li>
 
         <li class="nav-item">
             <a href="{{ route('admin.settings.security-access') }}"
                class="nav-link {{ request()->routeIs('admin.settings.security-access') ? 'active' : '' }}">
                 <i class="nav-icon bi bi-circle-fill"></i>
-                <p>Security & Access Settings</p>
+                <p>Security </p>
             </a>
         </li>
 
@@ -966,7 +961,7 @@
             <a href="{{ route('admin.settings.backup-recovery') }}"
                class="nav-link {{ request()->routeIs('admin.settings.backup-recovery') ? 'active' : '' }}">
                 <i class="nav-icon bi bi-circle-fill"></i>
-                <p>Backup & Recovery Settings</p>
+                <p>Backup & Recovery</p>
             </a>
         </li>
 
@@ -974,7 +969,7 @@
             <a href="{{ route('admin.settings.activity-logs') }}"
                class="nav-link {{ request()->routeIs('admin.settings.activity-logs') ? 'active' : '' }}">
                 <i class="nav-icon bi bi-circle-fill"></i>
-                <p>Activity Log Settings</p>
+                <p>Activity Log</p>
             </a>
         </li>
 
@@ -1125,5 +1120,9 @@
 
 </body>
 </html>
+
+
+
+
 
 

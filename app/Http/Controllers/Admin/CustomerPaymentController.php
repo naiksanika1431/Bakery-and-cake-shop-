@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\CustomerLedgerEntry;
 use App\Models\Order;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -120,7 +121,7 @@ class CustomerPaymentController extends Controller
         $company = $this->activeCompany();
         $branchIds = $this->allowedBranchIds($company);
 
-        DB::transaction(function () use ($validated, $company, $branchIds) {
+        $paymentLog = $paymentLog = DB::transaction(function () use ($validated, $company, $branchIds) {
             $order = Order::where('company_id', $company->id)
                 ->whereNotNull('customer_id')
                 ->when($branchIds !== null, function ($query) use ($branchIds) {
@@ -182,7 +183,30 @@ class CustomerPaymentController extends Controller
                 : 'partial';
 
             $order->save();
+
+            return [
+                'payment' => $payment,
+                'order_number' => $order->order_number,
+                'customer_code' => $customer->customer_code,
+                'branch_id' => $order->branch_id,
+            ];
         });
+
+        app(ActivityLogService::class)->log(
+            'created',
+            'Customer Payments',
+            "Payment of INR " . number_format($paymentLog['payment']->amount, 2) . " recorded for order '{$paymentLog['order_number']}'.",
+            $paymentLog['payment'],
+            [
+                'order_number' => $paymentLog['order_number'],
+                'customer_code' => $paymentLog['customer_code'],
+                'amount' => (float) $paymentLog['payment']->amount,
+                'payment_method' => $paymentLog['payment']->payment_method,
+                'payment_type' => 'payment',
+            ],
+            (int) $paymentLog['branch_id'],
+            $company->id
+        );
 
         return redirect()
             ->route('admin.customer-payments.index')

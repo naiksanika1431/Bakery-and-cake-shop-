@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Services\LowStockAlertService;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -174,6 +175,20 @@ class POSController extends Controller
                 : null,
             'is_active' => true,
         ]);
+
+        app(ActivityLogService::class)->log(
+            'created',
+            'Customers',
+            "Walk-in customer '{$customer->customer_code}' was created through POS.",
+            $customer,
+            [
+                'customer_code' => $customer->customer_code,
+                'is_active' => $customer->is_active,
+                'source' => 'POS',
+            ],
+            null,
+            (int) $company->id
+        );
 
         return response()->json([
             'success' => true,
@@ -431,6 +446,7 @@ class POSController extends Controller
                     'product_name' => $productName,
                     'product_sku' => $item['variant']->sku
                         ?: $item['product']->sku,
+                    'hsn_code' => $item['product']->hsn_code,
                     'product_image' => $item['product']->image,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
@@ -561,31 +577,105 @@ class POSController extends Controller
                     . '-' . strtoupper(Str::random(6));
             } while (Order::where('order_number', $orderNumber)->exists());
 
-            $order = Order::create([
-                'company_id' => $company->id,
+            $invoicePrefix = trim((string) $branch->invoice_prefix);
+
+            if ($invoicePrefix === '') {
+                throw ValidationException::withMessages([
+                    'invoice' => 'Please configure the invoice prefix for this branch.',
+                ]);
+            }
+
+            $currentDate = now();
+            $financialYearStart = $currentDate->month >= 4
+                ? $currentDate->year
+                : $currentDate->year - 1;
+
+            $financialYear = sprintf(
+                '%d-%02d',
+                $financialYearStart,
+                ($financialYearStart + 1) % 100
+            );
+
+            DB::table('branch_invoice_sequences')->insertOrIgnore([
                 'branch_id' => $branch->id,
-                'customer_id' => $customer?->id,
-                'order_number' => $orderNumber,
-                'customer_name' => $customer?->name
-                    ?: trim($validated['customer_name'] ?? '')
-                    ?: 'Walk-in Customer',
-                'customer_email' => $customer?->email,
-                'customer_phone' => $customer?->phone,
-                'order_type' => 'pos',
-                'invoice_type' => $validated['invoice_type'],
-                'order_status' => 'completed',
-                'payment_status' => $paymentStatus,
-                'payment_method' => $paymentMethod,
-                'subtotal' => $subtotalCents / 100,
-                'discount' => $discountCents / 100,
-                'tax_amount' => $taxCents / 100,
-                'delivery_charge' => 0,
-                'grand_total' => $grandTotalCents / 100,
-                'placed_at' => now(),
-                'notes' => $paymentMethod === 'due'
-                    ? 'Unpaid POS sale. Amount recorded as Due / Credit.'
-                    : null,
+                'financial_year' => $financialYear,
+                'last_number' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
+
+            $sequence = DB::table('branch_invoice_sequences')
+                ->where('branch_id', $branch->id)
+                ->where('financial_year', $financialYear)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$sequence) {
+                throw new \RuntimeException('Unable to generate invoice sequence.');
+            }
+
+            $nextInvoiceNumber = (int) $sequence->last_number + 1;
+
+            DB::table('branch_invoice_sequences')
+                ->where('id', $sequence->id)
+                ->update([
+                    'last_number' => $nextInvoiceNumber,
+                    'updated_at' => now(),
+                ]);
+
+            $invoiceNumber = $invoicePrefix . '/'
+                . $financialYear . '/'
+                . str_pad((string) $nextInvoiceNumber, 5, '0', STR_PAD_LEFT);
+
+            $order = Order::create([
+    'company_id' => $company->id,
+    'branch_id' => $branch->id,
+    'invoice_number' => $invoiceNumber,
+    'customer_id' => $customer?->id,
+    'order_number' => $orderNumber,
+
+    'customer_name' => $customer?->name
+        ?: trim($validated['customer_name'] ?? '')
+        ?: 'Walk-in Customer',
+    'customer_email' => $customer?->email,
+    'customer_phone' => $customer?->phone,
+
+    // Seller invoice snapshot
+    'seller_name' => $branch->branch_name,
+    'seller_gstin' => $branch->gstin,
+    'seller_address' => $branch->address,
+    'seller_city' => $branch->city,
+    'seller_state' => $branch->state,
+    'seller_pincode' => $branch->pincode,
+    'seller_state_code' => $branch->gst_state_code,
+
+    // Buyer invoice snapshot
+    'buyer_gstin' => $customer?->gst_number,
+    'buyer_address' => $customer?->address,
+    'buyer_city' => $customer?->city,
+    'buyer_state' => $customer?->state,
+    'buyer_pincode' => $customer?->pincode,
+
+    // Place of supply requires verified state-code information
+    'place_of_supply' => null,
+    'place_of_supply_state_code' => null,
+    'gst_supply_type' => null,
+
+    'order_type' => 'pos',
+    'invoice_type' => $validated['invoice_type'],
+    'order_status' => 'completed',
+    'payment_status' => $paymentStatus,
+    'payment_method' => $paymentMethod,
+    'subtotal' => $subtotalCents / 100,
+    'discount' => $discountCents / 100,
+    'tax_amount' => $taxCents / 100,
+    'delivery_charge' => 0,
+    'grand_total' => $grandTotalCents / 100,
+    'placed_at' => now(),
+    'notes' => $paymentMethod === 'due'
+        ? 'Unpaid POS sale. Amount recorded as Due / Credit.'
+        : null,
+]);
 
             foreach ($orderItems as $orderItem) {
                 $order->items()->create($orderItem);
@@ -634,6 +724,23 @@ class POSController extends Controller
 
                 $lowStockAlertService->sync($branchProduct);
             }
+
+            app(ActivityLogService::class)->log(
+                'created',
+                'POS',
+                "POS sale '{$order->order_number}' was completed successfully.",
+                $order,
+                [
+                    'order_number' => $order->order_number,
+                    'order_type' => $order->order_type,
+                    'payment_status' => $order->payment_status,
+                    'payment_method' => $order->payment_method,
+                    'item_count' => count($items),
+                    'invoice_type' => $order->invoice_type,
+                ],
+                (int) $branch->id,
+                (int) $company->id
+            );
 
             return response()->json([
                 'success' => true,
@@ -712,3 +819,4 @@ class POSController extends Controller
         return view('admin.pos.settings');
     }
 }
+

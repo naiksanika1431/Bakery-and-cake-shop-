@@ -22,6 +22,10 @@ class Branch extends Model
         'city',
         'state',
         'pincode',
+        'gstin',
+        'gst_registration_type',
+        'gst_state_code',
+        'invoice_prefix',
         'is_active',
     ];
 

@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Unit;
+use App\Services\ActivityLogService;
 use App\Services\CloudinaryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,14 +32,28 @@ class ProductController extends Controller
     }
 
     /**
-     * Get all active branches belonging to the company.
+     * Get branches accessible to the logged-in admin or staff.
      */
     private function branches(Company $company)
     {
-        return Branch::where('company_id', $company->id)
-            ->where('is_active', true)
-            ->orderBy('branch_name')
-            ->get();
+        $user = auth('web')->user();
+
+        abort_unless($user, 403);
+
+        $query = Branch::where('company_id', $company->id)
+            ->where('is_active', true);
+
+        if ($user->role?->role_code !== 'super_admin') {
+            abort_unless(
+                $user->branch_id,
+                403,
+                'You are not assigned to a branch.'
+            );
+
+            $query->where('id', $user->branch_id);
+        }
+
+        return $query->orderBy('branch_name')->get();
     }
 
     private function findProduct(Company $company, int $id): Product
@@ -334,14 +349,19 @@ class ProductController extends Controller
                     ->whereKey($row['id'])
                     ->firstOrFail();
 
-                $variant->update([
+                $variantData = [
                     'variant_name' => $row['variant_name'],
                     'sku' => $row['sku'],
                     'barcode' => $row['barcode'] ?: ($variant->barcode ?: $this->generateBarcode($product->company)),
                     'unit_id' => $row['unit_id'],
-                    'default_selling_price' => $row['default_selling_price'],
-                    'cost_price' => $row['cost_price'],
-                ]);
+                ];
+
+                if (auth('web')->user()?->role?->role_code === 'super_admin') {
+                    $variantData['default_selling_price'] = $row['default_selling_price'];
+                    $variantData['cost_price'] = $row['cost_price'];
+                }
+
+                $variant->update($variantData);
             } else {
                 $variant = $product->productVariants()->create([
                     'variant_name' => $row['variant_name'],
@@ -356,19 +376,47 @@ class ProductController extends Controller
             $savedIds[] = $variant->id;
 
             foreach ($row['branches'] as $branchConfig) {
-                BranchProduct::updateOrCreate(
+                $existingBranchProduct = BranchProduct::where('branch_id', $branchConfig['branch_id'])
+                    ->where('product_variant_id', $variant->id)
+                    ->first();
+
+                $oldPrice = $existingBranchProduct?->selling_price;
+                $newPrice = $branchConfig['selling_price'];
+
+                $priceChanged = $existingBranchProduct
+                    && number_format((float) $oldPrice, 2, '.', '') !==
+                       number_format((float) $newPrice, 2, '.', '');
+
+                $branchProduct = BranchProduct::updateOrCreate(
                     [
                         'branch_id' => $branchConfig['branch_id'],
                         'product_variant_id' => $variant->id,
                     ],
                     [
-                        'selling_price' => $branchConfig['selling_price'],
+                        'selling_price' => $newPrice,
                         'min_stock' => $branchConfig['min_stock'] ?? 0,
                         'is_enabled' => (bool) $branchConfig['is_enabled'],
                         'is_available' => (bool) $branchConfig['is_available'],
                         'online_available' => (bool) $branchConfig['online_available'],
                     ]
                 );
+
+                if ($priceChanged) {
+                    app(ActivityLogService::class)->log(
+                        'price_updated',
+                        'Products',
+                        "Selling price changed for {$product->name} - {$variant->variant_name}.",
+                        $branchProduct,
+                        [
+                            'product_name' => $product->name,
+                            'variant_name' => $variant->variant_name,
+                            'previous_price' => (float) $oldPrice,
+                            'new_price' => (float) $newPrice,
+                        ],
+                        (int) $branchConfig['branch_id'],
+                        (int) $product->company_id
+                    );
+                }
             }
         }
 
@@ -624,8 +672,12 @@ class ProductController extends Controller
      */
     public function show(string $id)
     {
+        $company = $this->company();
+        $branches = $this->branches($company);
+        $branchIds = $branches->pluck('id');
+
         $product = $this->findProduct(
-            $this->company(),
+            $company,
             (int) $id
         );
 
@@ -633,7 +685,10 @@ class ProductController extends Controller
             'category',
             'baseUnit',
             'productVariants.unit',
-            'productVariants.branchProducts.branch',
+            'productVariants.branchProducts' => function ($query) use ($branchIds) {
+                $query->whereIn('branch_id', $branchIds)
+                    ->with('branch');
+            },
         ]);
 
         return view('admin.products.show', compact('product'));
@@ -685,6 +740,53 @@ class ProductController extends Controller
         $branches = $this->branches($company);
 
         $product = $this->findProduct($company, (int) $id);
+
+        $isSuperAdmin = auth('web')->user()?->role?->role_code === 'super_admin';
+
+        if (!$isSuperAdmin) {
+            $submittedVariants = $request->input('variants', []);
+
+            $existingVariants = $product->productVariants()
+                ->get()
+                ->keyBy('id');
+
+            $submittedIds = collect($submittedVariants)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->sort()
+                ->values()
+                ->all();
+
+            $existingIds = $existingVariants->keys()
+                ->map(fn ($id) => (int) $id)
+                ->sort()
+                ->values()
+                ->all();
+
+            if (
+                !is_array($submittedVariants)
+                || $submittedIds !== $existingIds
+                || count($submittedIds) !== count(array_unique($submittedIds))
+            ) {
+                throw ValidationException::withMessages([
+                    'variants' => 'You cannot add or remove product variants. Please contact Super Admin.',
+                ]);
+            }
+
+            foreach ($submittedVariants as $index => $row) {
+                $variant = $existingVariants->get((int) $row['id']);
+
+                $submittedVariants[$index]['default_selling_price'] =
+                    $variant->default_selling_price;
+
+                $submittedVariants[$index]['cost_price'] =
+                    $variant->cost_price;
+            }
+
+            $request->merge([
+                'variants' => $submittedVariants,
+            ]);
+        }
 
         $validated = $request->validate(array_merge([
             'name' => [
@@ -891,5 +993,6 @@ class ProductController extends Controller
     }
 }
 }
+
 
 

@@ -1,0 +1,805 @@
+@extends('layouts.admin.app')
+
+@section('title', 'Activity Log')
+@section('page-heading', 'Activity Log')
+
+@section('content')
+
+<div class="activity-page">
+
+    {{-- HERO --}}
+    <section class="activity-hero">
+        <div class="activity-hero-content">
+            <div class="activity-breadcrumb">
+                <i class="bi bi-grid"></i>
+                <span>ADMINISTRATION</span>
+                <i class="bi bi-chevron-right"></i>
+                <span>SETTINGS</span>
+                <i class="bi bi-chevron-right"></i>
+                <span>ACTIVITY LOG</span>
+            </div>
+
+            <span class="activity-eyebrow">BRANCH AUDIT CENTRE</span>
+
+            <h2>Activity Log</h2>
+
+            <p>
+                Monitor staff activities and review important changes
+                performed within your assigned bakery branch.
+            </p>
+
+            <div class="activity-hero-tags">
+                <span><i class="bi bi-clock-history"></i> Activity history</span>
+                <span><i class="bi bi-shield-check"></i> Read-only records</span>
+            </div>
+        </div>
+
+        <div class="activity-hero-icon">
+            <i class="bi bi-journal-text"></i>
+        </div>
+    </section>
+
+    {{-- BRANCH INFORMATION --}}
+    <section class="activity-branch-card">
+        <div class="branch-icon">
+            <i class="bi bi-shop"></i>
+        </div>
+
+        <div>
+            <span class="activity-label">CURRENT BRANCH</span>
+            <h4>{{ $branch->branch_name }}</h4>
+            <p>{{ $company->company_name }}</p>
+        </div>
+
+        <div class="branch-record-count">
+            <strong>{{ $activities->total() }}</strong>
+            <span>Matching activities</span>
+        </div>
+    </section>
+
+    {{-- FILTERS --}}
+    <section class="activity-card">
+        <div class="activity-card-heading">
+            <div class="activity-heading-icon">
+                <i class="bi bi-funnel"></i>
+            </div>
+            <div>
+                <span class="activity-label">RECORD SEARCH</span>
+                <h4>Filter Activities</h4>
+                <p>Find specific activities using the filters below.</p>
+            </div>
+        </div>
+
+        <form method="GET" action="{{ route('admin.settings.activity-logs') }}">
+            <div class="activity-filter-grid">
+
+                <div class="activity-field">
+                    <label for="date_from">From Date</label>
+                    <input
+                        type="date"
+                        id="date_from"
+                        name="date_from"
+                        value="{{ $filters['date_from'] ?? '' }}"
+                    >
+                </div>
+
+                <div class="activity-field">
+                    <label for="date_to">To Date</label>
+                    <input
+                        type="date"
+                        id="date_to"
+                        name="date_to"
+                        value="{{ $filters['date_to'] ?? '' }}"
+                    >
+                </div>
+
+                <div class="activity-field">
+                    <label for="user_id">Staff Member</label>
+                    <select id="user_id" name="user_id">
+                        <option value="">All Staff</option>
+                        @foreach($users as $staff)
+                            <option
+                                value="{{ $staff->id }}"
+                                @selected(($filters['user_id'] ?? '') == $staff->id)
+                            >
+                                {{ $staff->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="activity-field">
+                    <label for="role_id">Role</label>
+                    <select id="role_id" name="role_id">
+                        <option value="">All Roles</option>
+                        @foreach($roles as $role)
+                            <option
+                                value="{{ $role->id }}"
+                                @selected(($filters['role_id'] ?? '') == $role->id)
+                            >
+                                {{ $role->role_name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="activity-field">
+                    <label for="module">Module</label>
+                    <select id="module" name="module">
+                        <option value="">All Modules</option>
+                        @foreach($modules as $module)
+                            <option
+                                value="{{ $module }}"
+                                @selected(($filters['module'] ?? '') === $module)
+                            >
+                                {{ $module }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="activity-field">
+                    <label for="action">Action</label>
+                    <select id="action" name="action">
+                        <option value="">All Actions</option>
+                        @foreach($actions as $action)
+                            <option
+                                value="{{ $action }}"
+                                @selected(($filters['action'] ?? '') === $action)
+                            >
+                                {{ ucwords(str_replace('_', ' ', $action)) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="activity-field activity-search-field">
+                    <label for="search">Keyword Search</label>
+                    <input
+                        type="search"
+                        id="search"
+                        name="search"
+                        placeholder="Search description, module or action..."
+                        value="{{ $filters['search'] ?? '' }}"
+                    >
+                </div>
+
+            </div>
+
+            <div class="activity-filter-actions">
+                <a
+                    href="{{ route('admin.settings.activity-logs') }}"
+                    class="activity-clear-btn"
+                >
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    Clear Filters
+                </a>
+
+                <button type="submit" class="activity-apply-btn">
+                    <i class="bi bi-search"></i>
+                    Apply Filters
+                </button>
+            </div>
+        </form>
+    </section>
+
+    {{-- ACTIVITY TABLE --}}
+    <section class="activity-card activity-table-card">
+
+        <div class="activity-card-heading activity-table-heading">
+            <div class="activity-heading-icon">
+                <i class="bi bi-list-ul"></i>
+            </div>
+            <div>
+                <span class="activity-label">BRANCH HISTORY</span>
+                <h4>Recorded Activities</h4>
+                <p>Latest recorded activities appear first.</p>
+            </div>
+
+            <div class="activity-readonly">
+                <i class="bi bi-lock-fill"></i>
+                Read Only
+            </div>
+        </div>
+
+        <div class="activity-table-wrap">
+            <table class="activity-table">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Staff Member</th>
+                        <th>Role</th>
+                        <th>Module</th>
+                        <th>Action</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse($activities as $activity)
+                        <tr>
+                            <td>
+                                <div class="activity-date">
+                                    <strong>
+                                        {{ $activity->created_at?->format('d M Y') ?? '—' }}
+                                    </strong>
+                                    <small>
+                                        {{ $activity->created_at?->format('h:i A') ?? '—' }}
+                                    </small>
+                                </div>
+                            </td>
+
+                            <td>
+                                <div class="activity-staff">
+                                    <span class="staff-avatar">
+                                        {{ strtoupper(substr($activity->user?->name ?? 'U', 0, 1)) }}
+                                    </span>
+                                    <strong>
+                                        {{ $activity->user?->name ?? 'Unknown User' }}
+                                    </strong>
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="activity-role">
+                                    {{ $activity->user?->role?->role_name ?? '—' }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="activity-module">
+                                    {{ $activity->module }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="activity-action">
+                                    {{ ucwords(str_replace('_', ' ', $activity->action)) }}
+                                </span>
+                            </td>
+
+                            <td class="activity-description">
+                                {{ $activity->description }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6">
+                                <div class="activity-empty">
+                                    <i class="bi bi-journal-x"></i>
+                                    <h5>No Activities Found</h5>
+                                    <p>
+                                        No activity records match your selected filters.
+                                        Try changing the filters or clearing them.
+                                    </p>
+                                    <a href="{{ route('admin.settings.activity-logs') }}">
+                                        Clear Filters
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($activities->hasPages())
+            <div class="activity-pagination">
+                {{ $activities->links() }}
+            </div>
+        @endif
+
+    </section>
+
+    <div class="activity-footer-note">
+        <i class="bi bi-info-circle"></i>
+        Activity records are maintained for audit purposes.
+        This page does not allow editing or deleting records.
+    </div>
+
+</div>
+
+@endsection
+
+@push('styles')
+<style>
+.activity-page {
+    --activity-brown: #4A2616;
+    --activity-cream: #f9efe3;
+    --activity-border: #eadbca;
+    --activity-muted: #806e60;
+    color: #35251d;
+}
+
+.activity-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 25px;
+    padding: 32px 36px;
+    margin-bottom: 22px;
+    border-radius: 18px;
+    color: #fff8f0;
+    background: linear-gradient(120deg, #4A2616, #75452c);
+}
+
+.activity-hero-content {
+    position: relative;
+    z-index: 1;
+}
+
+.activity-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 22px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #e8cdb5;
+}
+
+.activity-eyebrow,
+.activity-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #a16b47;
+}
+
+.activity-eyebrow {
+    color: #e8c6a7;
+}
+
+.activity-hero h2 {
+    margin: 9px 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+}
+
+.activity-hero p {
+    max-width: 650px;
+    margin: 0;
+    color: #f0dfd0;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.activity-hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.activity-hero-tags span {
+    padding: 8px 12px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 30px;
+    color: #fff5eb;
+    font-size: 11px;
+}
+
+.activity-hero-tags i {
+    margin-right: 5px;
+}
+
+.activity-hero-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 105px;
+    height: 105px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 28px;
+    background: rgba(255,255,255,.1);
+    color: #f5ddc5;
+    font-size: 48px;
+}
+
+.activity-branch-card,
+.activity-card {
+    margin-bottom: 22px;
+    border: 1px solid var(--activity-border);
+    border-radius: 15px;
+    background: #fffdfa;
+    box-shadow: 0 5px 20px rgba(74,38,22,.045);
+}
+
+.activity-branch-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+}
+
+.branch-icon,
+.activity-heading-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: var(--activity-cream);
+    color: var(--activity-brown);
+    font-size: 21px;
+}
+
+.activity-branch-card h4 {
+    margin: 4px 0;
+    color: var(--activity-brown);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.activity-branch-card p {
+    margin: 0;
+    color: var(--activity-muted);
+    font-size: 12px;
+}
+
+.branch-record-count {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-left: auto;
+}
+
+.branch-record-count strong {
+    color: var(--activity-brown);
+    font-size: 23px;
+}
+
+.branch-record-count span {
+    color: var(--activity-muted);
+    font-size: 11px;
+}
+
+.activity-card {
+    padding: 24px;
+}
+
+.activity-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 23px;
+}
+
+.activity-card-heading h4 {
+    margin: 4px 0;
+    color: var(--activity-brown);
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.activity-card-heading p {
+    margin: 0;
+    color: var(--activity-muted);
+    font-size: 12px;
+}
+
+.activity-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.activity-field {
+    min-width: 0;
+}
+
+.activity-field label {
+    display: block;
+    margin-bottom: 7px;
+    color: #594537;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.activity-field input,
+.activity-field select {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 1px solid #e5d8cb;
+    border-radius: 8px;
+    outline: none;
+    background: #fff;
+    color: #49372b;
+    font-size: 12px;
+}
+
+.activity-field input:focus,
+.activity-field select:focus {
+    border-color: #8c6045;
+    box-shadow: 0 0 0 3px rgba(140,96,69,.1);
+}
+
+.activity-search-field {
+    grid-column: span 2;
+}
+
+.activity-filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.activity-clear-btn,
+.activity-apply-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.activity-clear-btn {
+    border: 1px solid #e4d7ca;
+    background: #fff;
+    color: #684b38;
+}
+
+.activity-apply-btn {
+    border: 1px solid var(--activity-brown);
+    background: var(--activity-brown);
+    color: white;
+}
+
+.activity-clear-btn:hover {
+    background: var(--activity-cream);
+    color: var(--activity-brown);
+}
+
+.activity-apply-btn:hover {
+    background: #663b26;
+    color: white;
+}
+
+.activity-table-heading {
+    margin-bottom: 18px;
+}
+
+.activity-readonly {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    padding: 7px 11px;
+    border-radius: 20px;
+    background: #f4eee7;
+    color: #72543f;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.activity-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.activity-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.activity-table thead th {
+    padding: 13px 12px;
+    border-top: 1px solid #eee4d9;
+    border-bottom: 1px solid #e9ded2;
+    background: #faf5ef;
+    color: #765b47;
+    text-align: left;
+    white-space: nowrap;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+}
+
+.activity-table tbody td {
+    padding: 15px 12px;
+    border-bottom: 1px solid #f0e8df;
+    color: #514136;
+    vertical-align: middle;
+    font-size: 12px;
+}
+
+.activity-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.activity-table tbody tr:hover {
+    background: #fdfaf6;
+}
+
+.activity-date {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.activity-date strong {
+    color: #483326;
+    font-size: 11px;
+}
+
+.activity-date small {
+    color: #907d6e;
+    font-size: 10px;
+}
+
+.activity-staff {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 135px;
+}
+
+.activity-staff strong {
+    color: #49362a;
+    font-size: 11px;
+}
+
+.staff-avatar {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--activity-cream);
+    color: var(--activity-brown);
+    font-weight: 800;
+}
+
+.activity-role,
+.activity-module,
+.activity-action {
+    display: inline-block;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: #f7f0e9;
+    color: #684a36;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.activity-description {
+    min-width: 230px;
+    max-width: 370px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.activity-empty {
+    padding: 45px 20px;
+    text-align: center;
+}
+
+.activity-empty > i {
+    color: #ad927c;
+    font-size: 38px;
+}
+
+.activity-empty h5 {
+    margin: 12px 0 6px;
+    color: var(--activity-brown);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.activity-empty p {
+    margin-bottom: 13px;
+    color: var(--activity-muted);
+    font-size: 12px;
+}
+
+.activity-empty a {
+    color: #75472d;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.activity-pagination {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 18px;
+}
+
+.activity-pagination nav p {
+    margin-bottom: 0;
+    color: var(--activity-muted);
+    font-size: 11px;
+}
+
+.activity-footer-note {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 2px 20px;
+    color: #806e60;
+    font-size: 11px;
+}
+
+.activity-footer-note i {
+    color: #8b6549;
+    font-size: 15px;
+}
+
+@media (max-width: 900px) {
+    .activity-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .activity-search-field {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 600px) {
+    .activity-hero {
+        padding: 24px 20px;
+    }
+
+    .activity-hero h2 {
+        font-size: 27px;
+    }
+
+    .activity-hero-icon {
+        display: none;
+    }
+
+    .activity-branch-card {
+        flex-wrap: wrap;
+    }
+
+    .branch-record-count {
+        width: 100%;
+        align-items: flex-start;
+        margin-left: 61px;
+    }
+
+    .activity-card {
+        padding: 17px;
+    }
+
+    .activity-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .activity-search-field {
+        grid-column: span 1;
+    }
+
+    .activity-readonly {
+        margin-left: 0;
+    }
+
+    .activity-table-heading {
+        flex-wrap: wrap;
+    }
+
+    .activity-filter-actions > * {
+        flex: 1;
+    }
+}
+</style>
+@endpush

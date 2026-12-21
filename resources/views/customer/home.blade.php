@@ -83,19 +83,32 @@
     .zb-stats b { display: block; font: 600 1.6rem var(--f-head); color: var(--wine-dk); line-height: 1; }
     .zb-stats span { font-size: .78rem; letter-spacing: .06em; color: var(--muted); }
 
-    /* hero stage: arch + illustrated cake */
+    /* hero stage: arch + video + illustrated cake */
     .zb-stage { position: relative; min-height: 470px; }
     .zb-arch {
         position: absolute; left: 12%; top: 0; width: 66%; height: 92%;
         border-radius: 999px 999px 0 0;
         background: linear-gradient(180deg, #D9A0A2 0%, #E6B7B5 70%, #EBC2BF 100%);
         overflow: hidden;
+        box-shadow: 0 30px 40px -30px rgba(74,17,32,.55);
     }
     .zb-arch svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .zb-cake { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: auto; filter: drop-shadow(0 26px 22px rgba(106,27,43,.22)); }
-    .zb-branch { position: absolute; right: -2%; top: -2%; width: 36%; transform-origin: 90% 0; animation: zbSway 7s ease-in-out infinite; }
+
+    /* ---- hero video (inside the arch) ---- */
+    .zb-arch .zb-video {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: cover; display: block;
+    }
+    /* soft wine tint so the branch / note / cake stay readable */
+    .zb-arch::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(180deg, rgba(106,27,43,.05) 0%, rgba(74,17,32,.30) 100%);
+    }
+
+    .zb-cake { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: auto; filter: drop-shadow(0 26px 22px rgba(106,27,43,.22)); z-index: 2; }
+    .zb-branch { position: absolute; right: -2%; top: -2%; width: 36%; transform-origin: 90% 0; animation: zbSway 7s ease-in-out infinite; z-index: 3; }
     .zb-note {
-        position: absolute; left: 4%; bottom: 3%;
+        position: absolute; left: 4%; bottom: 3%; z-index: 4;
         background: rgba(255,246,241,.95); border-radius: 18px; padding: .65rem 1rem;
         font-size: .82rem; font-weight: 500; color: var(--wine-dk);
         display: flex; align-items: center; gap: .5rem;
@@ -295,19 +308,17 @@
                 </div>
 
                 <div class="col-lg-6">
-                    <div class="zb-stage" role="img" aria-label="Illustration of a strawberry cake slice on a marble stand">
+                    <div class="zb-stage" role="img" aria-label="Video of freshly baked cakes inside an arch">
 
-                        {{-- arch with soft leaf shadows --}}
+                        {{-- arch with HERO VIDEO --}}
+                        {{-- Put your file at: public/videos/hero.mp4  (poster: public/videos/hero-poster.jpg) --}}
                         <div class="zb-arch">
-                            <svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                                <g fill="#A8686E" opacity=".28">
-                                    <path d="M40 60c40-20 80-10 100 20-40 20-80 10-100-20z"/>
-                                    <path d="M120 20c30 10 50 40 40 70-30-10-50-40-40-70z"/>
-                                    <path d="M230 40c40 0 70 30 70 60-40 0-70-30-70-60z"/>
-                                    <path d="M300 120c30 10 60 40 50 70-30-10-60-40-50-70z"/>
-                                    <path d="M60 150c30-5 60 10 70 35-30 5-60-10-70-35z"/>
-                                </g>
-                            </svg>
+                            <video class="zb-video"
+                                   autoplay muted loop playsinline preload="metadata"
+                                   poster="{{ asset('videos/hero-poster.jpg') }}"
+                                   aria-hidden="true">
+                                <source src="{{ asset('videos/hero.mp4') }}" type="video/mp4">
+                            </video>
                         </div>
 
                         {{-- blossom branch --}}
@@ -324,7 +335,8 @@
                             <use href="#zbBlossom" x="20" y="200" width="30" height="30"/>
                         </svg>
 
-                        {{-- cake on marble stand --}}
+                        {{-- cake on marble stand (delete this whole <svg class="zb-cake"> block
+                             if you want ONLY the video inside the arch) --}}
                         <svg class="zb-cake" viewBox="0 0 520 380" fill="none" aria-hidden="true">
                             {{-- marble stand --}}
                             <rect x="14" y="296" width="492" height="84" rx="38" fill="url(#zbMarble)"/>
@@ -570,6 +582,18 @@
     (function () {
         var root = document.getElementById('zbHome');
         if (!root) return;
+
+        /* hero video: respect reduced-motion, and make sure autoplay starts */
+        var heroVideo = root.querySelector('.zb-video');
+        if (heroVideo) {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                heroVideo.removeAttribute('autoplay');
+                heroVideo.pause();
+            } else {
+                var p = heroVideo.play();
+                if (p && p.catch) { p.catch(function () { /* autoplay blocked: poster stays visible */ }); }
+            }
+        }
 
         /* scroll-reveal */
         if ('IntersectionObserver' in window) {

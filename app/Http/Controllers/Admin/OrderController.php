@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\BranchProduct;
 use App\Models\Company;
 use App\Models\Branch;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -401,6 +402,23 @@ class OrderController extends Controller
                         'notes' => 'Order status updated.',
                     ]);
                 }
+
+                if ($oldStatus !== 'cancelled' && $lockedOrder->order_status === 'cancelled') {
+                    app(ActivityLogService::class)->log(
+                        'invoice_cancelled',
+                        'Invoices',
+                        "Invoice {$lockedOrder->order_number} was cancelled.",
+                        $lockedOrder,
+                        [
+                            'order_number' => $lockedOrder->order_number,
+                            'previous_status' => $oldStatus,
+                            'new_status' => 'cancelled',
+                            'grand_total' => (float) $lockedOrder->grand_total,
+                        ],
+                        (int) $context['branch_id'],
+                        (int) $context['company_id']
+                    );
+                }
             });
 
             return redirect()
@@ -513,6 +531,23 @@ class OrderController extends Controller
                     'updated_by' => $context['user']?->id,
                     'notes' => 'Order status updated.',
                 ]);
+            }
+
+            if ($oldStatus !== 'cancelled' && $order->order_status === 'cancelled') {
+                app(ActivityLogService::class)->log(
+                    'invoice_cancelled',
+                    'Invoices',
+                    "Invoice {$order->order_number} was cancelled.",
+                    $order,
+                    [
+                        'order_number' => $order->order_number,
+                        'previous_status' => $oldStatus,
+                        'new_status' => 'cancelled',
+                        'grand_total' => (float) $order->grand_total,
+                    ],
+                    (int) $context['branch_id'],
+                    (int) $context['company_id']
+                );
             }
         });
 

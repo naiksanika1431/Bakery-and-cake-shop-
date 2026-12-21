@@ -32,15 +32,12 @@ class AdminProfileController extends Controller
 
         $validated = $request->validate([
             'owner_name' => ['required', 'string', 'max:255'],
-
             'email' => ['nullable', 'email', 'max:255'],
-
             'phone' => [
                 'required',
                 'string',
                 'regex:/^(?:\+91[\s-]?)?[6-9]\d{9}$/',
             ],
-
             'whatsapp_number' => [
                 'nullable',
                 'string',
@@ -67,14 +64,34 @@ class AdminProfileController extends Controller
             return $number;
         };
 
-        $branch->owner_name = $validated['owner_name'];
-        $branch->email = $validated['email'] ?? null;
-        $branch->phone = $normalizePhone($validated['phone']);
-        $branch->whatsapp_number = $normalizePhone(
-            $validated['whatsapp_number'] ?? null
-        );
+        \Illuminate\Support\Facades\DB::transaction(function () use (
+            $user,
+            $branch,
+            $validated,
+            $normalizePhone
+        ) {
+            $branch->owner_name = $validated['owner_name'];
+            $branch->email = $validated['email'] ?? null;
+            $branch->phone = $normalizePhone($validated['phone']);
+            $branch->whatsapp_number = $normalizePhone(
+                $validated['whatsapp_number'] ?? null
+            );
 
-        $branch->save();
+            $branch->save();
+
+            // Update the Branch Admin assigned to this branch.
+            $branchAdmin = \App\Models\User::where('company_id', $user->company_id)
+                ->where('branch_id', $branch->id)
+                ->whereHas('role', function ($query) {
+                    $query->where('role_code', 'branch_admin');
+                })
+                ->first();
+
+            if ($branchAdmin) {
+                $branchAdmin->name = $validated['owner_name'];
+                $branchAdmin->save();
+            }
+        });
 
         return redirect()
             ->route('admin.profile.edit')

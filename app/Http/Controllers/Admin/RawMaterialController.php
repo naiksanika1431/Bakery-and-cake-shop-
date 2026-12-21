@@ -11,6 +11,7 @@ use App\Models\Branch;
 use App\Models\ProductVariant;
 use App\Models\BranchProduct;
 use App\Models\StockMovement;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -221,6 +222,22 @@ class RawMaterialController extends Controller
                     'user_id' => auth()->id(),
                 ]);
             }
+
+            app(ActivityLogService::class)->log(
+                'created',
+                'Raw Materials',
+                "Raw material '{$product->name}' ({$product->sku}) was created.",
+                $product,
+                [
+                    'product_name' => $product->name,
+                    'sku' => $product->sku,
+                    'status' => $product->status,
+                    'opening_stock' => $openingStock,
+                    'branch_product_id' => $branchProduct->id,
+                ],
+                (int) $branchProduct->branch_id,
+                (int) $company->id
+            );
         });
 
         return redirect()

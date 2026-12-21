@@ -34,6 +34,8 @@ use App\Http\Controllers\Admin\WastageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\TwoFactorController;
 // ==========================================
 // ADMIN / STAFF AUTHENTICATION
 // ==========================================
@@ -43,6 +45,18 @@ Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])
 
 Route::post('/admin/login', [AdminAuthController::class, 'login'])
     ->name('admin.login.submit');
+
+// FIRST-TIME TWO-FACTOR SETUP
+Route::get('/admin/two-factor/setup', [TwoFactorController::class, 'showSetup'])
+    ->middleware(['auth:web', 'require.admin.2fa'])
+    ->name('admin.two-factor.setup.show');
+
+// GOOGLE AUTHENTICATOR LOGIN CHALLENGE
+Route::get('/admin/two-factor/challenge', [AdminAuthController::class, 'showTwoFactorChallenge'])
+    ->name('admin.two-factor.challenge');
+
+Route::post('/admin/two-factor/challenge', [AdminAuthController::class, 'verifyTwoFactorChallenge'])
+    ->name('admin.two-factor.verify');
 
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
     ->middleware('auth:web')
@@ -59,7 +73,7 @@ Route::get('/super-admin/dashboard', function () {
     }
 
     return view('super-admin.dashboard');
-})->middleware('auth:web')->name('super-admin.dashboard');
+})->middleware(['auth:web', 'require.admin.2fa'])->name('super-admin.dashboard');
 
 
 // ==========================================
@@ -68,7 +82,7 @@ Route::get('/super-admin/dashboard', function () {
 
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware('auth:web')
+    ->middleware(['auth:web', 'require.admin.2fa'])
     ->group(function () {
 
         // Admin Dashboard
@@ -85,17 +99,60 @@ Route::prefix('admin')
         Route::put('/settings/branch/{branch}', [SettingsController::class, 'updateBranch'])
             ->name('settings.branch.update');
 
-        Route::get('/settings/delivery', [SettingsController::class, 'delivery'])
-            ->name('settings.delivery');
-
         Route::get('/settings/security-access', [SettingsController::class, 'securityAccess'])
             ->name('settings.security-access');
 
-        Route::get('/settings/backup-recovery', [SettingsController::class, 'backupRecovery'])
-            ->name('settings.backup-recovery');
+        // GOOGLE AUTHENTICATOR MANAGEMENT
+        Route::post('/settings/security-access/two-factor/setup', [TwoFactorController::class, 'setup'])
+            ->name('two-factor.setup');
+
+        Route::post('/settings/security-access/two-factor/confirm', [TwoFactorController::class, 'confirmSetup'])
+            ->name('two-factor.confirm');
+
+        Route::post('/settings/security-access/two-factor/disable', [TwoFactorController::class, 'disable'])
+            ->name('two-factor.disable');
+
+        Route::get('/settings/backup-recovery/branch/{filename}/preview', [BackupController::class, 'previewBranchRestore'])
+            ->where('filename', 'branch_[0-9]+_[0-9]{8}_[0-9]{6}_[a-z0-9]{6}\.json\.gz')
+            ->name('settings.backup-recovery.branch.preview');
+
+        Route::post('/settings/backup-recovery/branch/{filename}/restore', [BackupController::class, 'restoreBranchBackup'])
+            ->where('filename', 'branch_[0-9]+_[0-9]{8}_[0-9]{6}_[a-z0-9]{6}\.json\.gz')
+            ->name('settings.backup-recovery.branch.restore');
+
+        Route::post('/settings/backup-recovery/branch/{filename}/validate', [BackupController::class, 'validateExistingBranchBackup'])
+    ->where('filename', 'branch_[0-9]+_[0-9]{8}_[0-9]{6}_[a-z0-9]{6}\.json\.gz')
+    ->name('settings.backup-recovery.branch.existing.validate');
+Route::post('/settings/backup-recovery/branch/validate', [BackupController::class, 'validateBranchUpload'])
+    ->name('settings.backup-recovery.branch.validate');
+Route::post('/settings/backup-recovery/branch', [BackupController::class, 'createBranch'])
+    ->name('settings.backup-recovery.branch.create');
+
+Route::get('/settings/backup-recovery/branch/{filename}/download', [BackupController::class, 'downloadBranch'])
+    ->where('filename', 'branch_[0-9]+_[0-9]{8}_[0-9]{6}_[a-z0-9]{6}\.json\.gz')
+    ->name('settings.backup-recovery.branch.download');
+
+Route::delete('/settings/backup-recovery/branch/{filename}', [BackupController::class, 'destroyBranch'])
+    ->where('filename', 'branch_[0-9]+_[0-9]{8}_[0-9]{6}_[a-z0-9]{6}\.json\.gz')
+    ->name('settings.backup-recovery.branch.destroy');
+Route::get('/settings/backup-recovery', [BackupController::class, 'index'])
+    ->name('settings.backup-recovery');
+
+Route::post('/settings/backup-recovery', [BackupController::class, 'create'])
+    ->name('settings.backup-recovery.create');
+
+Route::get('/settings/backup-recovery/{filename}/download', [BackupController::class, 'download'])
+    ->where('filename', 'database_[0-9]{8}_[0-9]{6}_[a-z0-9]{6}\.sql\.gz')
+    ->name('settings.backup-recovery.download');
+
+Route::delete('/settings/backup-recovery/{filename}', [BackupController::class, 'destroy'])
+    ->where('filename', 'database_[0-9]{8}_[0-9]{6}_[a-z0-9]{6}\.sql\.gz')
+    ->name('settings.backup-recovery.destroy');
 
         Route::get('/settings/activity-logs', [SettingsController::class, 'activityLogs'])
             ->name('settings.activity-logs');
+
+        Route::get('/settings/activity-logs/{id}', [SettingsController::class, 'showActivity'])->whereNumber('id')->name('settings.activity-logs.show');
 
         // STOCK MANAGEMENT - READ ONLY OVERVIEW
         Route::get('/stock', [StockController::class, 'index'])
@@ -278,6 +335,7 @@ Route::prefix('supplier-purchases')
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::post('/{supplierPurchase}/receive', 'receive')->name('receive');
+        Route::post('/{supplierPurchase}/cancel', 'cancel')->name('cancel');
         Route::get('/{supplierPurchase}', 'show')->name('show');
     });
         // ==========================================
@@ -546,6 +604,12 @@ Route::get('/shop/contact', function () {
 Route::get('/', function () {
     return redirect()->route('super-admin.dashboard');
 });
+
+
+
+
+
+
 
 
 

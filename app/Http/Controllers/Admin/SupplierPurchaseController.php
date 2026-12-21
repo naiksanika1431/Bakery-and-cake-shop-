@@ -10,6 +10,7 @@ use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\SupplierPurchase;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -361,5 +362,46 @@ class SupplierPurchaseController extends Controller
         return redirect()
             ->route('admin.supplier-purchases.show', $supplierPurchase)
             ->with('success', 'Purchase received and branch stock updated successfully.');
+      }
+
+    public function cancel(SupplierPurchase $supplierPurchase)
+    {
+        $this->authorizePurchase($supplierPurchase);
+
+        DB::transaction(function () use ($supplierPurchase) {
+            $purchase = SupplierPurchase::whereKey($supplierPurchase->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($purchase->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'purchase' => 'Only draft purchases can be cancelled.',
+                ]);
+            }
+
+            $purchase->update([
+                'status' => 'cancelled',
+            ]);
+
+            app(ActivityLogService::class)->log(
+                'purchase_cancelled',
+                'Supplier Purchases',
+                "Supplier purchase {$purchase->purchase_number} was cancelled.",
+                $purchase,
+                [
+                    'purchase_number' => $purchase->purchase_number,
+                    'supplier_id' => $purchase->supplier_id,
+                    'grand_total' => (float) $purchase->grand_total,
+                    'previous_status' => 'draft',
+                    'new_status' => 'cancelled',
+                ],
+                (int) $purchase->branch_id,
+                (int) $purchase->company_id
+            );
+        });
+
+        return redirect()
+            ->route('admin.supplier-purchases.show', $supplierPurchase)
+            ->with('success', 'Purchase cancelled successfully.');
     }
 }

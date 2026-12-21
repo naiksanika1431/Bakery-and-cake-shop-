@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\Employee;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -128,6 +129,23 @@ class EmployeeController extends Controller
 
         $employee = Employee::create($validated);
 
+        app(ActivityLogService::class)->log(
+            'created',
+            'Employees',
+            "Employee '{$employee->employee_code}' was created.",
+            $employee,
+            [
+                'employee_code' => $employee->employee_code,
+                'department' => $employee->department,
+                'designation' => $employee->designation,
+                'employment_type' => $employee->employment_type,
+                'status' => $employee->status,
+                'salary' => $employee->salary !== null ? (float) $employee->salary : null,
+            ],
+            $employee->branch_id ? (int) $employee->branch_id : null,
+            (int) $company->id
+        );
+
         return redirect()
             ->route('admin.employees.show', $employee->id)
             ->with('success', 'Employee added successfully.');
@@ -205,6 +223,23 @@ class EmployeeController extends Controller
 
         $employee->update($validated);
 
+        app(ActivityLogService::class)->log(
+            'updated',
+            'Employees',
+            "Employee '{$employee->employee_code}' was updated.",
+            $employee,
+            [
+                'employee_code' => $employee->employee_code,
+                'department' => $employee->department,
+                'designation' => $employee->designation,
+                'employment_type' => $employee->employment_type,
+                'status' => $employee->status,
+                'salary' => $employee->salary !== null ? (float) $employee->salary : null,
+            ],
+            $employee->branch_id ? (int) $employee->branch_id : null,
+            (int) $company->id
+        );
+
         return redirect()
             ->route('admin.employees.show', $employee->id)
             ->with('success', 'Employee updated successfully.');
@@ -221,7 +256,22 @@ class EmployeeController extends Controller
             Storage::disk('public')->delete($employee->photo);
         }
 
+        $employeeCode = $employee->employee_code;
+        $employeeBranchId = $employee->branch_id;
+
         $employee->delete();
+
+        app(ActivityLogService::class)->log(
+            'deleted',
+            'Employees',
+            "Employee '{$employeeCode}' was deleted.",
+            null,
+            [
+                'employee_code' => $employeeCode,
+            ],
+            $employeeBranchId ? (int) $employeeBranchId : null,
+            (int) $company->id
+        );
 
         return redirect()
             ->route('admin.employees.index')

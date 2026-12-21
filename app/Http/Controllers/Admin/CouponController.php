@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Coupon;
 use App\Models\Product;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -115,7 +116,7 @@ class CouponController extends Controller
 
         $validated = $this->validateCoupon($request, $company);
 
-        DB::transaction(function () use ($validated, $company) {
+        $coupon = DB::transaction(function () use ($validated, $company) {
             $coupon = Coupon::create([
                 'company_id' => $company->id,
                 'code' => strtoupper(trim($validated['code'])),
@@ -139,7 +140,21 @@ class CouponController extends Controller
             $coupon->products()->sync($validated['product_ids'] ?? []);
             $coupon->categories()->sync($validated['category_ids'] ?? []);
             $coupon->branches()->sync($validated['branch_ids'] ?? []);
+        return $coupon;
         });
+
+        app(ActivityLogService::class)->log(
+            'created',
+            'Coupons',
+            "Coupon '{$coupon->code}' was created.",
+            $coupon,
+            [
+                'coupon_code' => $coupon->code,
+                'discount_type' => $coupon->discount_type,
+                'discount_value' => $coupon->discount_value,
+                'status' => $coupon->status,
+            ]
+        );
 
         return redirect()
             ->route('admin.coupons.index')
@@ -224,7 +239,21 @@ class CouponController extends Controller
             $coupon->products()->sync($validated['product_ids'] ?? []);
             $coupon->categories()->sync($validated['category_ids'] ?? []);
             $coupon->branches()->sync($validated['branch_ids'] ?? []);
+        return $coupon;
         });
+
+        app(ActivityLogService::class)->log(
+            'updated',
+            'Coupons',
+            "Coupon '{$coupon->code}' was updated.",
+            $coupon,
+            [
+                'coupon_code' => $coupon->code,
+                'discount_type' => $coupon->discount_type,
+                'discount_value' => $coupon->discount_value,
+                'status' => $coupon->status,
+            ]
+        );
 
         return redirect()
             ->route('admin.coupons.show', $coupon->id)
@@ -237,9 +266,24 @@ class CouponController extends Controller
 
         $coupon = $this->couponQuery($company)->findOrFail($id);
 
+        $oldStatus = $coupon->status;
+        $newStatus = $oldStatus === 'active' ? 'inactive' : 'active';
+
         $coupon->update([
-            'status' => $coupon->status === 'active' ? 'inactive' : 'active',
+            'status' => $newStatus,
         ]);
+
+        app(ActivityLogService::class)->log(
+            'status_changed',
+            'Coupons',
+            "Coupon '{$coupon->code}' status changed from '{$oldStatus}' to '{$newStatus}'.",
+            $coupon,
+            [
+                'coupon_code' => $coupon->code,
+                'old_status' => $oldStatus,
+                'new_status' => $newStatus,
+            ]
+        );
 
         return redirect()
             ->back()
@@ -258,12 +302,28 @@ class CouponController extends Controller
                 ->with('error', 'This coupon has usage history and cannot be deleted. Deactivate it instead.');
         }
 
+        $couponCode = $coupon->code;
+        $couponId = $coupon->id;
+
         DB::transaction(function () use ($coupon) {
             $coupon->products()->detach();
             $coupon->categories()->detach();
             $coupon->branches()->detach();
             $coupon->delete();
         });
+
+        app(ActivityLogService::class)->log(
+            'deleted',
+            'Coupons',
+            "Coupon '{$couponCode}' was deleted.",
+            null,
+            [
+                'coupon_code' => $couponCode,
+                'coupon_id' => $couponId,
+            ],
+            null,
+            $company->id
+        );
 
         return redirect()
             ->route('admin.coupons.index')

@@ -208,7 +208,7 @@
                             Percentage Discount (%)
                         </option>
                         <option value="fixed" @selected(old('discount_type', $coupon->discount_type) === 'fixed')>
-                            Fixed Amount Discount (ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹)
+                            Fixed Amount Discount (&#8377;)
                         </option>
                     </select>
                     @error('discount_type') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -230,7 +230,7 @@
                 </div>
 
                 <div class="col-md-6">
-                    <label class="form-label">Minimum Order Amount (ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹)</label>
+                    <label class="form-label">Minimum Order Amount (&#8377;)</label>
                     <input type="number"
                            name="minimum_order_amount"
                            class="form-control @error('minimum_order_amount') is-invalid @enderror"
@@ -243,7 +243,7 @@
                 </div>
 
                 <div class="col-md-6">
-                    <label class="form-label">Maximum Discount Amount (ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹)</label>
+                    <label class="form-label">Maximum Discount Amount (&#8377;)</label>
                     <input type="number"
                            name="maximum_discount_amount"
                            class="form-control @error('maximum_discount_amount') is-invalid @enderror"
@@ -494,7 +494,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateDiscountHint() {
         if (typeInput.value === 'percentage') {
             valueInput.max = '100';
-            valueInput.placeholder = 'Enter percentage (1ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ100)';
+            valueInput.placeholder = 'Enter percentage (1-100)';
             hint.textContent = 'Enter a percentage between 0 and 100.';
         } else if (typeInput.value === 'fixed') {
             valueInput.removeAttribute('max');

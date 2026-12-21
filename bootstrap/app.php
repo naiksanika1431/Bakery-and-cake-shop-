@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'permission' => CheckPermission::class,
+            'require.admin.2fa' => \App\Http\Middleware\RequireAdminTwoFactor::class,
         ]);
 
         $middleware->redirectGuestsTo(function (Request $request) {
@@ -34,3 +35,4 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
     })->create();
+

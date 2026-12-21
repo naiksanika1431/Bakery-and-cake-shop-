@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\CustomerAccount;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
@@ -125,6 +126,19 @@ class CustomerController extends Controller
 
         $customer = Customer::create($validated);
 
+        app(ActivityLogService::class)->log(
+            'created',
+            'Customers',
+            "Customer '{$customer->customer_code}' was created.",
+            $customer,
+            [
+                'customer_code' => $customer->customer_code,
+                'is_active' => $customer->is_active,
+            ],
+            null,
+            $company->id
+        );
+
         return redirect()
             ->route('admin.customers.show', $customer->id)
             ->with('success', 'Customer added successfully.');
@@ -181,6 +195,19 @@ class CustomerController extends Controller
         $validated['is_active'] = $request->boolean('is_active');
 
         $customer->update($validated);
+
+        app(ActivityLogService::class)->log(
+            'updated',
+            'Customers',
+            "Customer '{$customer->customer_code}' was updated.",
+            $customer,
+            [
+                'customer_code' => $customer->customer_code,
+                'is_active' => $customer->is_active,
+            ],
+            null,
+            $company->id
+        );
 
         return redirect()
             ->route('admin.customers.show', $customer->id)
