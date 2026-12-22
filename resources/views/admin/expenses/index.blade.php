@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title', 'Expense Management')
 @section('page-heading', 'Expense Management')
@@ -530,16 +530,12 @@
             <div class="expense-hero-actions">
 
                 <a href="{{ route('admin.expenses.create') }}"
-                   target="_blank"
-                   rel="noopener"
                    class="expense-btn expense-btn-primary">
                     <i class="bi bi-plus-circle"></i>
                     Add New Expense
                 </a>
 
                 <a href="{{ route('admin.expenses.categories.create') }}"
-                   target="_blank"
-                   rel="noopener"
                    class="expense-btn expense-btn-light">
                     <i class="bi bi-tags"></i>
                     Create Category
@@ -847,8 +843,6 @@
                                 Try changing your filters or create your first expense.
                                 <div style="margin-top:14px;">
                                     <a href="{{ route('admin.expenses.create') }}"
-                                       target="_blank"
-                                       rel="noopener"
                                        class="expense-btn expense-btn-primary">
                                         <i class="bi bi-plus-circle"></i>
                                         Add First Expense
@@ -883,8 +877,6 @@
             </div>
 
             <a href="{{ route('admin.expenses.categories.create') }}"
-               target="_blank"
-               rel="noopener"
                class="expense-btn expense-btn-primary">
                 <i class="bi bi-plus-circle"></i>
                 Add Category
@@ -1031,8 +1023,6 @@
                     Create your first expense category to organise your spending.
                     <div style="margin-top:14px;">
                         <a href="{{ route('admin.expenses.categories.create') }}"
-                           target="_blank"
-                           rel="noopener"
                            class="expense-btn expense-btn-primary">
                             <i class="bi bi-plus-circle"></i>
                             Create First Category

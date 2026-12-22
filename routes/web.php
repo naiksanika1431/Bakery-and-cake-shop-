@@ -272,9 +272,13 @@ Route::get('/wastage/{wastage}', [WastageController::class, 'show'])
 
                 // Held Bills
                 Route::get('/held-bills', 'heldBills')->name('held-bills');
+                Route::post('/held-bills', 'storeHeldBill')->name('held-bills.store');
+                Route::get('/held-bills/{heldBill}/resume', 'resumeHeldBill')->name('held-bills.resume');
+                Route::delete('/held-bills/{heldBill}', 'deleteHeldBill')->name('held-bills.delete');
 
                 // POS Settings
                 Route::get('/settings', 'settings')->name('settings');
+                Route::post('/settings', 'updateSettings')->name('settings.update');
 
             });
 
@@ -363,6 +367,10 @@ Route::prefix('reports')
         Route::get('/', 'dashboard')->name('dashboard');
 
         Route::get('/daily', 'daily')->name('daily');
+        Route::get('/daily/{date}/pdf', 'dailyDetailsPdf')->name('daily.details.pdf');
+        Route::get('/daily/{date}', 'dailyDetails')->name('daily.details');
+        Route::get('/monthly/{month}/pdf', 'monthlyDetailsPdf')->name('monthly.details.pdf');
+        Route::get('/monthly/{month}', 'monthlyDetails')->name('monthly.details');
         Route::get('/monthly', 'monthly')->name('monthly');
         Route::get('/products', 'products')->name('products');
         Route::get('/branches', 'branches')->name('branches');

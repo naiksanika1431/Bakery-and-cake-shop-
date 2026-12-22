@@ -65,4 +65,9 @@ class Branch extends Model
     {
         return $this->hasMany(Expense::class);
     }
+
+    public function posSettings(): HasMany
+    {
+        return $this->hasMany(PosSetting::class);
+    }
 }

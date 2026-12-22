@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Expense;
 use App\Models\Order;
 use App\Models\Payment;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -275,6 +276,61 @@ class ReportController extends Controller
     }
 
     /**
+     * Prepare selected-date daily sales details.
+     */
+    private function dailyDetailsData(Request $request, string $date): array
+    {
+        \Illuminate\Support\Facades\Validator::make(
+            ['date' => $date],
+            ['date' => ['required', 'date_format:Y-m-d']]
+        )->validate();
+
+        $company = $this->activeCompany();
+        $branchId = $this->selectedBranchId($request, $company);
+
+        $orders = $this->accessibleOrders($company, $branchId)
+            ->whereDate('orders.placed_at', $date)
+            ->with(['branch', 'items'])
+            ->orderBy('orders.placed_at')
+            ->get();
+
+        $branch = $branchId
+            ? $this->accessibleBranches($company)
+                ->where('id', $branchId)
+                ->firstOrFail()
+            : null;
+
+        return [
+            'date' => $date,
+            'branch' => $branch,
+            'orders' => $orders,
+            'totalOrders' => $orders->count(),
+            'totalSales' => (float) $orders->sum('grand_total'),
+        ];
+    }
+
+    /**
+     * Show daily sales details.
+     */
+    public function dailyDetails(Request $request, string $date)
+    {
+        $data = $this->dailyDetailsData($request, $date);
+
+        return view('admin.reports.daily-details', $data);
+    }
+
+    /**
+     * Download daily sales details as PDF.
+     */
+    public function dailyDetailsPdf(Request $request, string $date)
+    {
+        $data = $this->dailyDetailsData($request, $date);
+
+        return Pdf::loadView('admin.reports.daily-details-pdf', $data)
+            ->setPaper('a4', 'landscape')
+            ->download('daily-sales-' . $date . '.pdf');
+    }
+    /**
      * Monthly Sales Report
      */
     public function monthly(Request $request)
@@ -311,6 +367,87 @@ class ReportController extends Controller
         ));
     }
 
+    /**
+     * Prepare selected-month sales details.
+     */
+    private function monthlyDetailsData(Request $request, string $month): array
+    {
+        \Illuminate\Support\Facades\Validator::make(
+            ['month' => $month],
+            ['month' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/']]
+        )->validate();
+
+        $period = \Carbon\Carbon::createFromFormat('!Y-m', $month);
+        $startDate = $period->copy()->startOfMonth()->toDateString();
+        $endDate = $period->copy()->endOfMonth()->toDateString();
+
+        $company = $this->activeCompany();
+        $branchId = $this->selectedBranchId($request, $company);
+
+        $orders = $this->accessibleOrders($company, $branchId)
+            ->whereBetween('orders.placed_at', [
+                $period->copy()->startOfMonth(),
+                $period->copy()->endOfMonth()->endOfDay(),
+            ])
+            ->with(['branch', 'items'])
+            ->orderBy('orders.placed_at')
+            ->get();
+
+        $dailySales = $this->accessibleOrders($company, $branchId)
+            ->whereBetween('orders.placed_at', [
+                $period->copy()->startOfMonth(),
+                $period->copy()->endOfMonth()->endOfDay(),
+            ])
+            ->selectRaw('DATE(orders.placed_at) as report_date')
+            ->selectRaw('COUNT(orders.id) as total_orders')
+            ->selectRaw('SUM(orders.grand_total) as total_sales')
+            ->groupBy(DB::raw('DATE(orders.placed_at)'))
+            ->orderBy('report_date')
+            ->get();
+
+        $branch = $branchId
+            ? $this->accessibleBranches($company)
+                ->where('id', $branchId)
+                ->firstOrFail()
+            : null;
+
+        return [
+            'month' => $month,
+            'period' => $period,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'branch' => $branch,
+            'orders' => $orders,
+            'dailySales' => $dailySales,
+            'totalOrders' => $orders->count(),
+            'totalSales' => (float) $orders->sum('grand_total'),
+            'averageOrderValue' => $orders->count()
+                ? (float) $orders->sum('grand_total') / $orders->count()
+                : 0,
+        ];
+    }
+
+    /**
+     * Show selected-month sales details.
+     */
+    public function monthlyDetails(Request $request, string $month)
+    {
+        $data = $this->monthlyDetailsData($request, $month);
+
+        return view('admin.reports.monthly-details', $data);
+    }
+
+    /**
+     * Download selected-month sales report as PDF.
+     */
+    public function monthlyDetailsPdf(Request $request, string $month)
+    {
+        $data = $this->monthlyDetailsData($request, $month);
+
+        return Pdf::loadView('admin.reports.monthly-details-pdf', $data)
+            ->setPaper('a4', 'landscape')
+            ->download('monthly-sales-' . $month . '.pdf');
+    }
     /**
      * Product-wise Sales Report
      */

@@ -1,4 +1,4 @@
-﻿
+
 @extends('layouts.admin.app')
 
 @section('title', 'POS Billing')
@@ -220,7 +220,7 @@
                 </span>
             </div>
         {{-- CUSTOMER SELECTION --}}
-        <div class="pos-customer-section">
+        <div class="pos-customer-section" @style(!$settings->show_customer_details ? "display: none;" : null)>
 
             <label for="posCustomerSelect">Customer</label>
 
@@ -432,12 +432,12 @@
                 <div class="pos-modal-field">
                     <label for="checkoutPaymentMethod">Payment Mode</label>
                     <select id="checkoutPaymentMethod">
-                        <option value="cash">Cash</option>
-                        <option value="upi">UPI</option>
-                        <option value="card">Card</option>
-                        <option value="split">Split Payment</option>
-                        <option value="due">Due / Credit</option>
-                    </select>
+    <option value="cash" @if(!$settings->allow_cash) disabled @endif>Cash</option>
+    <option value="upi" @if(!$settings->allow_upi) disabled @endif>UPI</option>
+    <option value="card" @if(!$settings->allow_card) disabled @endif>Card</option>
+    <option value="split" @if(!$settings->allow_split_payment) disabled @endif>Split Payment</option>
+    <option value="due" @if(!$settings->allow_due_payment) disabled @endif>Due / Credit</option>
+</select>
                 </div>
 
                 <div id="checkoutSinglePaymentFields">
@@ -515,11 +515,11 @@
                 <label>Invoice Type</label>
                 <div class="pos-tax-options">
                     <label>
-                        <input type="radio" name="invoice_type" value="gst">
+                        <input type="radio" name="invoice_type" value="gst" @checked(old('invoice_type', $settings->default_invoice_type) === 'gst')>
                         GST Invoice
                     </label>
                     <label>
-                        <input type="radio" name="invoice_type" value="non_gst" checked>
+                        <input type="radio" name="invoice_type" value="non_gst" @checked(old('invoice_type', $settings->default_invoice_type) === 'non_gst')>
                         Non-GST
                     </label>
                 </div>
@@ -547,7 +547,7 @@
                     <span id="posItemDiscount">&#8377;0.00</span>
                 </div>
 
-                <div class="pos-discount-row">
+                <div @class(["pos-discount-row", "d-none" => !$settings->allow_bill_discount])>
                     <span>Bill Discount</span>
                     <div>
                         <strong id="posBillDiscountAmount">&#8377;0.00</strong>
@@ -560,10 +560,12 @@
                     <strong id="posSubtotal">&#8377;0.00</strong>
                 </div>
 
-                <div class="pos-summary-line">
+                @if($settings->show_gst_breakdown)
+<div class="pos-summary-line">
                     <span>GST</span>
                     <strong id="posGstTotal">&#8377;0.00</strong>
                 </div>
+@endif
 
                 <div class="pos-grand-total">
                     <span>Grand Total</span>
@@ -865,6 +867,11 @@
     .pos-cart-item-info small { display:block; color:#A18D82; font-size:10px; }
     .pos-cart-item-price { color:#75452E; font-size:12px; font-weight:700; margin-top:5px; }
     .pos-cart-gst { color:#94735D; font-size:11px; margin-top:4px; }
+    .pos-item-discount-controls { display:flex; gap:6px; margin-top:7px; }
+    .pos-item-discount-controls select, .pos-item-discount-controls input { height:28px; border:1px solid #E5D5C9; border-radius:5px; background:#FFFCF9; color:#60432F; font-size:10px; padding:3px 6px; min-width:0; }
+    .pos-item-discount-controls select { width:105px; }
+    .pos-item-discount-controls input { width:85px; }
+    .pos-item-discount-label { color:#94735D; font-size:10px; margin-top:6px; }
     .pos-cart-qty { display:flex; align-items:center; gap:7px; margin-top:7px; }
     .pos-cart-qty button { width:24px; height:24px; border:1px solid #E5D5C9; border-radius:5px; background:#fff; color:#75452E; font-weight:700; }
     .pos-cart-qty span { min-width:16px; text-align:center; font-size:11px; font-weight:700; }
@@ -1054,6 +1061,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     let activeCategory = 'all';
     let cart = [];
+    const allowItemDiscount = @json((bool) $settings->allow_item_discount);
     let billDiscountType = 'percentage';
     let billDiscountValue = 0;
 
@@ -1409,6 +1417,78 @@ document.addEventListener('DOMContentLoaded', function () {
             closeBillDiscountModal();
         }
     });
+    // SAVE CURRENT BILL AS HELD BILL
+    document.querySelector('.pos-hold-btn').addEventListener('click', async function () {
+
+        if (cart.length === 0) {
+            alert('Add products before holding the bill.');
+            return;
+        }
+
+        const holdButton = this;
+        const customer = getCustomerDetails();
+
+        const payload = {
+            branch_id: @json($branch?->id),
+            items: cart.map(item => ({
+                variant_id: Number(item.variantId),
+                quantity: Number(item.quantity),
+                discount_type: item.discountType || 'percentage',
+                discount_value: Number(item.discountValue) || 0
+            })),
+            customer_id: customer.customer_id || null,
+            customer_name: customer.customer_name,
+            customer_phone: customer.customer_phone,
+            customer_email: customer.customer_email,
+            invoice_type: document.querySelector('input[name="invoice_type"]:checked')?.value || 'non_gst',
+            discount_type: billDiscountType,
+            discount_value: billDiscountValue
+        };
+
+        holdButton.disabled = true;
+        holdButton.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+
+        try {
+            const response = await fetch(@json(route('admin.pos.held-bills.store')), {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                const validationMessage = data.errors
+                    ? Object.values(data.errors).flat().join('\n')
+                    : '';
+
+                throw new Error(validationMessage || data.message || 'Unable to hold this bill.');
+            }
+
+            cart = [];
+            billDiscountType = 'percentage';
+            billDiscountValue = 0;
+
+            customerSelect.value = '';
+            walkInCustomerName.value = '';
+
+            updateCustomerSelection();
+            renderCart();
+
+            alert(data.message || 'Bill held successfully.');
+
+        } catch (error) {
+            alert(error.message || 'Something went wrong while holding the bill.');
+        } finally {
+            holdButton.innerHTML = '<i class="bi bi-pause-circle"></i> Hold Bill';
+            holdButton.disabled = cart.length === 0;
+        }
+    });
     // ADD PRODUCTS TO CART
     productCards.forEach(function (card) {
 
@@ -1443,7 +1523,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     price: price,
                     gstRate: Number(card.dataset.gstRate) || 0,
                     stock: stock,
-                    quantity: 1
+                    quantity: 1,
+                    discountType: 'percentage',
+                    discountValue: 0
                 });
 
             }
@@ -1484,12 +1566,22 @@ document.addEventListener('DOMContentLoaded', function () {
         cartContainer.innerHTML = cart.map(item => {
 
             const originalPrice = item.price * item.quantity;
+            const discountValue = Number(item.discountValue) || 0;
+
+            const itemDiscount = Math.min(
+                originalPrice,
+                item.discountType === 'percentage'
+                    ? originalPrice * discountValue / 100
+                    : discountValue
+            );
+
+            const discountedPrice = originalPrice - itemDiscount;
 
             const gstAmount = isGstInvoice
-                ? originalPrice * item.gstRate / 100
+                ? discountedPrice * item.gstRate / 100
                 : 0;
 
-            const finalPrice = originalPrice + gstAmount;
+            const finalPrice = discountedPrice + gstAmount;
 
             return `
                 <div class="pos-cart-item">
@@ -1508,6 +1600,32 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         <div class="pos-cart-item-price">
                             Original Price: ${formatMoney(originalPrice)}
+                        </div>
+
+                        ${allowItemDiscount ? `
+                            <div class="pos-item-discount-controls">
+
+                                <select
+                                    data-action="discount-type"
+                                    data-id="${item.variantId}">
+                                    <option value="percentage" ${item.discountType === 'percentage' ? 'selected' : ''}>Percentage (%)</option>
+                                    <option value="fixed" ${item.discountType === 'fixed' ? 'selected' : ''}>Fixed (ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹)</option>
+                                </select>
+
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    data-action="discount-value"
+                                    data-id="${item.variantId}"
+                                    value="${discountValue}"
+                                    placeholder="Discount">
+
+                            </div>
+                        ` : ''}
+
+                        <div class="pos-item-discount-label">
+                            Item Discount: ${formatMoney(itemDiscount)}
                         </div>
 
                         <div class="pos-cart-gst">
@@ -1552,6 +1670,109 @@ document.addEventListener('DOMContentLoaded', function () {
         updateTotals();
     }
 
+    // RESTORE A RESUMED HELD BILL
+    const resumeBillStorageKey = 'zapcodex_pos_resume_bill';
+    const savedHeldBill = sessionStorage.getItem(resumeBillStorageKey);
+
+    if (savedHeldBill) {
+        try {
+            const heldBill = JSON.parse(savedHeldBill);
+            const unavailableItems = [];
+
+            cart = [];
+
+            (heldBill.items || []).forEach(function (savedItem) {
+
+                const variantId = String(savedItem.variant_id);
+
+                const productCard = Array.from(productCards).find(function (card) {
+                    return String(card.dataset.variantId) === variantId;
+                });
+
+                if (!productCard) {
+                    unavailableItems.push(variantId);
+                    return;
+                }
+
+                const price = Number(productCard.dataset.price);
+                const stock = Number(productCard.dataset.stock || 0);
+                const quantity = Number(savedItem.quantity);
+
+                if (!Number.isFinite(price) || !Number.isFinite(stock) ||
+                    !Number.isFinite(quantity) || quantity <= 0) {
+                    unavailableItems.push(variantId);
+                    return;
+                }
+
+                cart.push({
+                    variantId: variantId,
+                    name: productCard.dataset.productName,
+                    variant: productCard.dataset.variantName,
+                    sku: productCard.dataset.sku,
+                    price: price,
+                    gstRate: Number(productCard.dataset.gstRate) || 0,
+                    stock: stock,
+                    quantity: quantity,
+                    discountType: savedItem.discount_type || 'percentage',
+                    discountValue: Number(savedItem.discount_value || 0)
+                });
+            });
+
+            // Restore customer selection.
+            const savedCustomerId = heldBill.customer_id
+                ? String(heldBill.customer_id)
+                : '';
+
+            const customerExists = savedCustomerId &&
+                Array.from(customerSelect.options).some(function (option) {
+                    return option.value === savedCustomerId;
+                });
+
+            if (customerExists) {
+                customerSelect.value = savedCustomerId;
+                walkInCustomerName.value = '';
+            } else {
+                customerSelect.value = '';
+                walkInCustomerName.value =
+                    heldBill.customer_name === 'Walk-in Customer'
+                        ? ''
+                        : (heldBill.customer_name || '');
+            }
+
+            updateCustomerSelection();
+
+            // Restore invoice type.
+            const invoiceType = heldBill.invoice_type || 'non_gst';
+
+            const invoiceInput = document.querySelector(
+                'input[name="invoice_type"][value="' + invoiceType + '"]'
+            );
+
+            if (invoiceInput) {
+                invoiceInput.checked = true;
+            }
+
+            // Restore bill discount.
+            billDiscountType = heldBill.discount_type || 'percentage';
+            billDiscountValue = Number(heldBill.discount_value || 0);
+
+            renderCart();
+
+            sessionStorage.removeItem(resumeBillStorageKey);
+
+            if (unavailableItems.length > 0) {
+                alert(
+                    'Some products are no longer available in the catalog. ' +
+                    'Please review the restored bill before checkout.'
+                );
+            }
+
+        } catch (error) {
+            console.error('Held bill restoration failed:', error);
+            sessionStorage.removeItem(resumeBillStorageKey);
+            alert('Unable to restore the held bill. Please try again.');
+        }
+    }
     // INCREASE, DECREASE AND REMOVE CART ITEMS
     cartContainer.addEventListener('click', function (event) {
 
@@ -1590,6 +1811,35 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
+    // HANDLE ITEM DISCOUNT CHANGES
+    cartContainer.addEventListener('change', function (event) {
+        const control = event.target.closest('[data-action="discount-type"], [data-action="discount-value"]');
+        if (!control || !allowItemDiscount) return;
+
+        const item = cart.find(item => item.variantId === control.dataset.id);
+        if (!item) return;
+
+        if (control.dataset.action === 'discount-type') {
+            item.discountType = control.value;
+            renderCart();
+            return;
+        }
+
+        item.discountValue = Math.max(0, Number(control.value) || 0);
+        renderCart();
+    });
+
+    cartContainer.addEventListener('input', function (event) {
+        const control = event.target.closest('[data-action="discount-value"]');
+        if (!control || !allowItemDiscount) return;
+
+        const item = cart.find(item => item.variantId === control.dataset.id);
+        if (!item) return;
+
+        item.discountValue = Math.max(0, Number(control.value) || 0);
+        updateTotals();
+    });
+
     // CALCULATE SUBTOTAL, DISCOUNT, GST AND GRAND TOTAL
     function updateTotals() {
 
@@ -1601,60 +1851,113 @@ document.addEventListener('DOMContentLoaded', function () {
         const isGstInvoice =
             document.querySelector('input[name="invoice_type"]:checked')?.value === 'gst';
 
-        let taxableSubtotal = 0;
-        let gstTotal = 0;
+        const toCents = value => Math.round((Number(value) || 0) * 100);
 
-        cart.forEach(function (item) {
-            taxableSubtotal += item.price * item.quantity;
+        const subtotalCents = cart.reduce((sum, item) => {
+            return sum + toCents(item.price * item.quantity);
+        }, 0);
+
+        let itemDiscountTotalCents = 0;
+
+        const itemRemainingCents = cart.map(item => {
+
+            const grossCents = toCents(item.price * item.quantity);
+
+            let discountValue = Math.max(0, Number(item.discountValue) || 0);
+
+            if (item.discountType === 'percentage') {
+                discountValue = Math.min(100, discountValue);
+                item.discountValue = discountValue;
+            } else {
+                discountValue = Math.min(grossCents / 100, discountValue);
+                item.discountValue = discountValue;
+            }
+
+            const itemDiscountCents = Math.min(
+                grossCents,
+                item.discountType === 'percentage'
+                    ? Math.round(grossCents * discountValue / 100)
+                    : toCents(discountValue)
+            );
+
+            itemDiscountTotalCents += itemDiscountCents;
+
+            return grossCents - itemDiscountCents;
         });
 
-        let discountAmount = 0;
+        const remainingSubtotalCents = subtotalCents - itemDiscountTotalCents;
 
-        if (billDiscountValue > 0 && taxableSubtotal > 0) {
-            discountAmount = billDiscountType === 'percentage'
-                ? taxableSubtotal * billDiscountValue / 100
-                : billDiscountValue;
+        let billDiscountCents = 0;
+
+        if (billDiscountValue > 0 && remainingSubtotalCents > 0) {
+            billDiscountCents = billDiscountType === 'percentage'
+                ? Math.round(remainingSubtotalCents * billDiscountValue / 100)
+                : toCents(billDiscountValue);
         }
 
-        discountAmount = Math.min(discountAmount, taxableSubtotal);
+        billDiscountCents = Math.min(
+            billDiscountCents,
+            remainingSubtotalCents
+        );
 
-        const discountedSubtotal = taxableSubtotal - discountAmount;
+        let gstTotalCents = 0;
+        let allocatedBillDiscountCents = 0;
 
-        cart.forEach(function (item) {
+        cart.forEach(function (item, index) {
 
-            const itemTotal = item.price * item.quantity;
+            let allocatedItemBillDiscountCents;
 
-            // Allocate bill discount proportionally to each cart item.
-            const itemDiscount = taxableSubtotal > 0
-                ? discountAmount * (itemTotal / taxableSubtotal)
+            if (index === cart.length - 1) {
+                allocatedItemBillDiscountCents =
+                    billDiscountCents - allocatedBillDiscountCents;
+            } else {
+                allocatedItemBillDiscountCents = remainingSubtotalCents > 0
+                    ? Math.round(
+                        billDiscountCents *
+                        itemRemainingCents[index] /
+                        remainingSubtotalCents
+                    )
+                    : 0;
+
+                allocatedItemBillDiscountCents = Math.min(
+                    allocatedItemBillDiscountCents,
+                    itemRemainingCents[index],
+                    billDiscountCents - allocatedBillDiscountCents
+                );
+            }
+
+            allocatedBillDiscountCents += allocatedItemBillDiscountCents;
+
+            const taxableCents =
+                itemRemainingCents[index] - allocatedItemBillDiscountCents;
+
+            const itemGstCents = isGstInvoice
+                ? Math.round(taxableCents * (Number(item.gstRate) || 0) / 100)
                 : 0;
 
-            const discountedItemTotal = itemTotal - itemDiscount;
-
-            const itemGst = isGstInvoice
-                ? discountedItemTotal * (item.gstRate / 100)
-                : 0;
-
-            gstTotal += itemGst;
-
+            gstTotalCents += itemGstCents;
         });
 
-        const grandTotal = discountedSubtotal + gstTotal;
+        const totalDiscountCents =
+            itemDiscountTotalCents + billDiscountCents;
+
+        const grandTotalCents =
+            subtotalCents - totalDiscountCents + gstTotalCents;
 
         document.getElementById('posItemDiscount').textContent =
-            formatMoney(0);
+            formatMoney(itemDiscountTotalCents / 100);
 
         document.getElementById('posBillDiscountAmount').textContent =
-            formatMoney(discountAmount);
+            formatMoney(billDiscountCents / 100);
 
         document.getElementById('posSubtotal').textContent =
-            formatMoney(taxableSubtotal);
+            formatMoney(subtotalCents / 100);
 
         document.getElementById('posGstTotal').textContent =
-            formatMoney(gstTotal);
+            formatMoney(gstTotalCents / 100);
 
         document.getElementById('posGrandTotal').textContent =
-            formatMoney(grandTotal);
+            formatMoney(grandTotalCents / 100);
 
         billDiscountButton.disabled = cart.length === 0;
 
@@ -1663,6 +1966,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelector('.pos-pay-btn').disabled = cart.length === 0;
 
     }
+
     // REFRESH CART WHEN INVOICE TYPE CHANGES
     document.querySelectorAll('input[name="invoice_type"]').forEach(function (input) {
 
@@ -1723,7 +2027,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('splitUpiReference').value = '';
         document.getElementById('splitCardReference').value = '';
 
-        checkoutMethod.value = 'cash';
+        checkoutMethod.value = [...checkoutMethod.options].find(option => !option.disabled)?.value || '';
         updateCheckoutPaymentFields();
         updateCheckoutBalance();
 
@@ -1849,6 +2153,15 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        const confirmBeforeCheckout = @json((bool) $settings->confirm_before_checkout);
+
+        if (
+            confirmBeforeCheckout &&
+            !window.confirm('Are you sure you want to complete this sale?')
+        ) {
+            return;
+        }
+
         checkoutSubmitting = true;
         confirmCheckoutButton.disabled = true;
         confirmCheckoutButton.textContent = 'Saving...';
@@ -1862,7 +2175,9 @@ document.addEventListener('DOMContentLoaded', function () {
             items: cart.map(function (item) {
                 return {
                     variant_id: Number(item.variantId),
-                    quantity: item.quantity
+                    quantity: item.quantity,
+                    discount_type: item.discountType || 'percentage',
+                    discount_value: Number(item.discountValue) || 0
                 };
             }),
             customer_id: customer.customer_id || null,
@@ -1971,6 +2286,9 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endpush
+
+
+
 
 
 

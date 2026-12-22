@@ -16,15 +16,18 @@
     --line: #ead8c8;
     color: var(--text);
     font-family: 'DM Sans', sans-serif;
+    padding-bottom: 30px;
 }
 .customer-page * { box-sizing: border-box; }
 
+/* Hero */
 .customer-hero {
     background: linear-gradient(130deg, #4A2616, #75452f);
     color: #fffaf4;
     padding: 27px 30px;
     border-radius: 18px;
     margin-bottom: 22px;
+    box-shadow: 0 8px 24px rgba(74, 38, 22, .12);
 }
 .customer-hero h2 {
     color: #fffaf4;
@@ -36,9 +39,10 @@
     color: #f3dfd0;
 }
 
+/* Stats */
 .customer-stats {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 13px;
     margin-bottom: 22px;
 }
@@ -47,6 +51,11 @@
     border: 1px solid var(--line);
     border-radius: 14px;
     padding: 18px;
+    transition: .2s ease;
+}
+.customer-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 22px rgba(74, 38, 22, .07);
 }
 .customer-stat span {
     color: var(--muted);
@@ -59,6 +68,7 @@
     margin: 9px 0 0;
 }
 
+/* Panels */
 .customer-panel {
     background: var(--paper);
     border: 1px solid var(--line);
@@ -85,7 +95,7 @@
 }
 .customer-add-btn {
     background: linear-gradient(135deg, #75452f, #4A2616);
-    color: white;
+    color: #fff;
     padding: 10px 17px;
     border-radius: 9px;
     text-decoration: none;
@@ -93,8 +103,9 @@
     font-size: .88rem;
     white-space: nowrap;
 }
-.customer-add-btn:hover { color: white; opacity: .9; }
+.customer-add-btn:hover { color: #fff; opacity: .9; }
 
+/* Filters */
 .customer-filters {
     display: flex;
     gap: 10px;
@@ -102,7 +113,7 @@
 }
 .customer-filters input,
 .customer-filters select {
-    background: white;
+    background: #fff;
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 10px 12px;
@@ -110,29 +121,39 @@
     min-width: 0;
 }
 .customer-filters input { flex: 1; }
+.customer-filters input:focus,
+.customer-filters select:focus {
+    outline: none;
+    border-color: #d9a066;
+    box-shadow: 0 0 0 3px rgba(217, 160, 102, .16);
+}
 .customer-search-btn {
     border: 0;
     border-radius: 8px;
     padding: 10px 18px;
     background: var(--brown);
-    color: white;
+    color: #fff;
     font-weight: 600;
     cursor: pointer;
 }
+.customer-search-btn:hover { background: var(--brown-light); }
 .customer-reset-btn {
     padding: 10px 14px;
     border: 1px solid var(--line);
     border-radius: 8px;
     color: var(--brown);
     text-decoration: none;
-    background: white;
+    background: #fff;
     font-size: .88rem;
 }
+.customer-reset-btn:hover { background: var(--cream); color: var(--brown); }
+
+/* Tables */
 .customer-table-wrap { overflow-x: auto; }
 .customer-table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 750px;
+    min-width: 700px;
 }
 .customer-table th {
     background: var(--cream);
@@ -150,6 +171,7 @@
 }
 .customer-table tbody tr:hover { background: #fff5eb; }
 
+/* Badges */
 .customer-status {
     display: inline-block;
     padding: 5px 10px;
@@ -158,16 +180,8 @@
     font-weight: 700;
     white-space: nowrap;
 }
-.customer-status.active,
-.customer-status.verified {
-    color: #287348;
-    background: #e3f3e8;
-}
-.customer-status.inactive,
-.customer-status.unverified {
-    color: #995044;
-    background: #f8e5e1;
-}
+.customer-status.active { color: #287348; background: #e3f3e8; }
+.customer-status.inactive { color: #995044; background: #f8e5e1; }
 .customer-source {
     display: inline-block;
     padding: 5px 9px;
@@ -177,10 +191,9 @@
     font-size: .74rem;
     font-weight: 700;
 }
-.customer-actions {
-    display: flex;
-    gap: 7px;
-}
+
+/* Actions */
+.customer-actions { display: flex; gap: 7px; }
 .customer-actions a {
     padding: 6px 9px;
     border-radius: 6px;
@@ -195,7 +208,8 @@
     padding: 35px;
     color: var(--muted);
 }
-.customer-pagination { margin-top: 18px; }
+
+/* Alerts & note */
 .customer-alert {
     border-radius: 9px;
     padding: 12px 16px;
@@ -208,21 +222,80 @@
     padding: 12px 15px;
     color: var(--muted);
     font-size: .84rem;
-    margin-bottom: 18px;
 }
 
-@media(max-width: 1100px) {
-    .customer-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Pagination */
+.customer-pagination {
+    margin-top: 18px;
+    display: flex;
+    justify-content: flex-end;
 }
-@media(max-width: 768px) {
+.customer-pagination nav > div:first-child.d-flex,
+.customer-pagination nav > div > p {
+    display: none !important;
+}
+.customer-pagination nav > div:last-child { display: block !important; }
+.customer-pagination nav > div:last-child > div:first-child:not(:last-child) {
+    display: none !important;
+}
+.customer-pagination .pagination {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-left: 0;
+    margin: 0;
+    list-style: none;
+}
+.customer-pagination .pagination .page-item { margin: 0 !important; }
+.customer-pagination .pagination .page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 38px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--brown-light) !important;
+    text-decoration: none !important;
+    background-color: #fff !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    transition: all .2s ease;
+}
+.customer-pagination .pagination .page-link:hover {
+    color: var(--brown) !important;
+    background-color: var(--cream) !important;
+}
+.customer-pagination .pagination .page-item.active .page-link {
+    color: #fffaf4 !important;
+    background-color: var(--brown) !important;
+    border-color: var(--brown) !important;
+}
+.customer-pagination .pagination .page-item.disabled .page-link {
+    color: #c4b0a3 !important;
+    background-color: #f8f1e9 !important;
+    pointer-events: none;
+    opacity: .7;
+}
+.customer-pagination .pagination svg {
+    width: 14px !important;
+    height: 14px !important;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
     .customer-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
     .customer-filters { flex-wrap: wrap; }
     .customer-filters input { flex-basis: 100%; }
     .customer-panel { padding: 15px; }
     .customer-panel-header { align-items: flex-start; }
+    .customer-pagination { justify-content: flex-start; }
 }
-@media(max-width: 480px) {
-    .customer-stats { grid-template-columns: 1fr 1fr; }
+@media (max-width: 480px) {
     .customer-hero { padding: 22px; }
     .customer-hero h2 { font-size: 1.45rem; }
 }
@@ -230,11 +303,13 @@
 
 <div class="customer-page">
 
+    {{-- Hero --}}
     <div class="customer-hero">
         <h2>Customer Management</h2>
         <p>Manage business customers and website registered customer accounts separately.</p>
     </div>
 
+    {{-- Stats --}}
     <div class="customer-stats">
         <div class="customer-stat">
             <span>Business Customers</span>
@@ -255,20 +330,16 @@
             <span>Website Accounts</span>
             <h3>{{ $totalWebsiteCustomers }}</h3>
         </div>
-
-        <div class="customer-stat">
-            <span>Verified Accounts</span>
-            <h3>{{ $verifiedWebsiteCustomers }}</h3>
-        </div>
     </div>
 
-    @if(session('success'))
+    {{-- Alerts --}}
+    @if (session('success'))
         <div class="alert alert-success customer-alert">
             {{ session('success') }}
         </div>
     @endif
 
-    @if($errors->any())
+    @if ($errors->any())
         <div class="alert alert-danger customer-alert">
             {{ $errors->first() }}
         </div>
@@ -276,24 +347,20 @@
 
     {{-- BUSINESS CUSTOMERS --}}
     <div class="customer-panel">
-
         <div class="customer-panel-header">
             <div>
                 <h3>Business Customers</h3>
                 <p>Customers registered through Admin and POS billing.</p>
             </div>
 
-            @if(auth()->user()?->hasPermission('customers.create'))
+            @if (auth()->user()?->hasPermission('customers.create'))
                 <a href="{{ route('admin.customers.create') }}" class="customer-add-btn">
                     + Add Customer
                 </a>
             @endif
         </div>
 
-        <form method="GET"
-              action="{{ route('admin.customers.index') }}"
-              class="customer-filters">
-
+        <form method="GET" action="{{ route('admin.customers.index') }}" class="customer-filters">
             <input type="text"
                    name="search"
                    placeholder="Search name, customer code, phone or email..."
@@ -301,14 +368,11 @@
 
             <select name="status">
                 <option value="">All Status</option>
-                <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
-                <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                <option value="active" @selected(request('status') === 'active')>Active</option>
+                <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
             </select>
 
-            <input type="hidden" name="website_status" value="{{ request('website_status') }}">
-
             <button type="submit" class="customer-search-btn">Search</button>
-
             <a href="{{ route('admin.customers.index') }}" class="customer-reset-btn">Reset</a>
         </form>
 
@@ -320,7 +384,6 @@
                         <th>Customer Name</th>
                         <th>Phone</th>
                         <th>Email</th>
-                        <th>City</th>
                         <th>Source</th>
                         <th>Status</th>
                         <th>Actions</th>
@@ -328,13 +391,12 @@
                 </thead>
 
                 <tbody>
-                    @forelse($customers as $customer)
+                    @forelse ($customers as $customer)
                         <tr>
-                            <td><strong>{{ $customer->customer_code ?? '—' }}</strong></td>
+                            <td><strong>{{ $customer->customer_code ?? 'â€”' }}</strong></td>
                             <td>{{ $customer->name }}</td>
                             <td>{{ $customer->phone }}</td>
-                            <td>{{ $customer->email ?? '—' }}</td>
-                            <td>{{ $customer->city ?? '—' }}</td>
+                            <td>{{ $customer->email ?? 'â€”' }}</td>
                             <td><span class="customer-source">Admin / POS</span></td>
                             <td>
                                 <span class="customer-status {{ $customer->is_active ? 'active' : 'inactive' }}">
@@ -343,12 +405,12 @@
                             </td>
                             <td>
                                 <div class="customer-actions">
-                                    @if(auth()->user()?->hasPermission('customers.view'))
+                                    @if (auth()->user()?->hasPermission('customers.view'))
                                         <a href="{{ route('admin.customers.show', $customer->id) }}"
                                            class="customer-view">View</a>
                                     @endif
 
-                                    @if(auth()->user()?->hasPermission('customers.update'))
+                                    @if (auth()->user()?->hasPermission('customers.update'))
                                         <a href="{{ route('admin.customers.edit', $customer->id) }}"
                                            class="customer-edit">Edit</a>
                                     @endif
@@ -357,7 +419,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="customer-empty">
+                            <td colspan="7" class="customer-empty">
                                 No business customers found.
                             </td>
                         </tr>
@@ -366,14 +428,15 @@
             </table>
         </div>
 
-        <div class="customer-pagination">
-            {{ $customers->links() }}
-        </div>
+        @if ($customers->hasPages())
+            <div class="customer-pagination">
+                {{ $customers->withQueryString()->links('pagination::bootstrap-5') }}
+            </div>
+        @endif
     </div>
 
     {{-- WEBSITE CUSTOMERS --}}
     <div class="customer-panel">
-
         <div class="customer-panel-header">
             <div>
                 <h3>Website Registered Customers</h3>
@@ -382,25 +445,15 @@
             <span class="customer-source">Website Accounts</span>
         </div>
 
-        <form method="GET"
-              action="{{ route('admin.customers.index') }}"
-              class="customer-filters">
-
+        <form method="GET" action="{{ route('admin.customers.index') }}" class="customer-filters">
             <input type="text"
                    name="search"
                    placeholder="Search website customer name, phone or email..."
                    value="{{ request('search') }}">
 
-            <select name="website_status">
-                <option value="">All Verification Status</option>
-                <option value="verified" {{ request('website_status') == 'verified' ? 'selected' : '' }}>Verified</option>
-                <option value="unverified" {{ request('website_status') == 'unverified' ? 'selected' : '' }}>Not Verified</option>
-            </select>
-
             <input type="hidden" name="status" value="{{ request('status') }}">
 
             <button type="submit" class="customer-search-btn">Search</button>
-
             <a href="{{ route('admin.customers.index') }}" class="customer-reset-btn">Reset</a>
         </form>
 
@@ -411,29 +464,23 @@
                         <th>Customer Name</th>
                         <th>Email</th>
                         <th>Phone</th>
-                        <th>Email Verification</th>
                         <th>Registration Date</th>
                         <th>Source</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    @forelse($websiteCustomers as $account)
+                    @forelse ($websiteCustomers as $account)
                         <tr>
                             <td><strong>{{ $account->name }}</strong></td>
-                            <td>{{ $account->email }}</td>
-                            <td>{{ $account->phone }}</td>
-                            <td>
-                                <span class="customer-status {{ $account->email_verified_at ? 'verified' : 'unverified' }}">
-                                    {{ $account->email_verified_at ? 'Verified' : 'Not Verified' }}
-                                </span>
-                            </td>
-                            <td>{{ $account->created_at?->format('d M Y') ?? '—' }}</td>
+                            <td>{{ $account->email ?? 'â€”' }}</td>
+                            <td>{{ $account->phone ?? 'â€”' }}</td>
+                            <td>{{ $account->created_at?->format('d M Y') ?? 'â€”' }}</td>
                             <td><span class="customer-source">Website</span></td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="customer-empty">
+                            <td colspan="5" class="customer-empty">
                                 No website customer accounts found.
                             </td>
                         </tr>
@@ -442,9 +489,11 @@
             </table>
         </div>
 
-        <div class="customer-pagination">
-            {{ $websiteCustomers->links() }}
-        </div>
+        @if ($websiteCustomers->hasPages())
+            <div class="customer-pagination">
+                {{ $websiteCustomers->withQueryString()->links('pagination::bootstrap-5') }}
+            </div>
+        @endif
     </div>
 
     <div class="customer-note">

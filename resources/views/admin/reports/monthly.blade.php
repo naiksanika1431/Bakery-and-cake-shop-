@@ -24,12 +24,8 @@
     @include('admin.reports.partials._filters')
 
     <div class="report-actions report-no-print">
-        <button type="button" class="report-btn" onclick="window.print()">
-            <i class="bi bi-printer"></i> Print Report
-        </button>
-
-        <a href="{{ route('admin.reports.dashboard') }}" class="report-btn report-btn-light">
-            <i class="bi bi-arrow-left"></i> Dashboard
+      <a href="{{ route('admin.reports.dashboard') }}" class="report-btn report-btn-light">
+            <i class="bi bi-arrow-left"></i> Back
         </a>
     </div>
 
@@ -49,6 +45,7 @@
                         <th>Month</th>
                         <th>Total Orders</th>
                         <th>Total Sales</th>
+                        <th class="report-no-print">Action</th>
                     </tr>
                 </thead>
 
@@ -56,13 +53,22 @@
                     @forelse($monthlySales as $index => $sale)
                         <tr>
                             <td>{{ $index + 1 }}</td>
-                            <td>{{ $sale->month_label }}</td>
+                            <td><strong>{{ $sale->month_label }}</strong></td>
                             <td>{{ number_format($sale->total_orders) }}</td>
                             <td>₹{{ number_format($sale->total_sales, 2) }}</td>
+                            <td class="report-no-print">
+                                <a href="{{ route('admin.reports.monthly.details', array_merge([
+                                    'month' => sprintf('%04d-%02d', $sale->report_year, $sale->report_month)
+                                ], request()->query())) }}"
+                                   class="report-btn"
+                                   style="padding:7px 13px;font-size:11px;">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="report-empty">
+                            <td colspan="5" class="report-empty">
                                 No monthly sales records found for the selected period.
                             </td>
                         </tr>
@@ -74,7 +80,7 @@
                         <tr class="report-total-row">
                             <td colspan="2">Grand Total</td>
                             <td>{{ number_format($totalOrderCount) }}</td>
-                            <td>₹{{ number_format($totalSalesAmount, 2) }}</td>
+                            <td colspan="2">₹{{ number_format($totalSalesAmount, 2) }}</td>
                         </tr>
                     </tfoot>
                 @endif

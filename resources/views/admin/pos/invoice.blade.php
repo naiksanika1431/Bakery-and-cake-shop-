@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -652,14 +652,14 @@
         </button>
 
         <button type="button" class="secondary"
-            onclick="window.history.back()">
+            onclick="window.location.href='{{ route('admin.pos.sales') }}'">
             Back
         </button>
 
     </div>
 
     @php
-        $money = fn ($value) => '₹' . number_format((float) $value, 2);
+        $money = fn ($value) => 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹' . number_format((float) $value, 2);
 
         $invoiceDate = optional($order->placed_at)->format('d-m-Y')
             ?? $order->created_at->format('d-m-Y');
@@ -764,7 +764,8 @@
 
         <!-- CUSTOMER DETAILS -->
 
-        <section class="customer-section">
+        @if($settings->show_customer_details)
+<section class="customer-section">
 
             <div class="section-title">Bill To</div>
 
@@ -807,6 +808,7 @@
             </div>
 
         </section>
+@endif
 
         <!-- ORDER ITEMS -->
 
@@ -848,7 +850,7 @@
                                     </span>
                                 @endif
 
-                                @if((float) $item->tax_rate > 0)
+                                @if($settings->show_gst_breakdown && (float) $item->tax_rate > 0)
                                     <span class="product-extra">
                                         GST: {{ number_format((float) $item->tax_rate, 2) }}%
                                     </span>
@@ -862,6 +864,11 @@
 
                             <td class="right">
                                 {{ $money($item->unit_price) }}
+@if((float) $item->discount > 0)
+    <span class="product-extra" style="display:block; color:#198754;">
+        Discount: -{{ $money($item->discount) }}
+    </span>
+@endif
                             </td>
 
                             <td class="right">
@@ -901,10 +908,12 @@
                     <strong>- {{ $money($order->discount) }}</strong>
                 </div>
 
+                @if($settings->show_gst_breakdown)
                 <div class="total-row">
                     <span>GST / Tax</span>
                     <strong>{{ $money($order->tax_amount) }}</strong>
                 </div>
+                @endif
 
                 <div class="total-row">
                     <span>Delivery Charge</span>
@@ -923,7 +932,7 @@
         <!-- FOOTER -->
 
         <footer class="invoice-footer">
-            Thank you for your business!
+            {{ $settings->receipt_footer ?: 'Thank you for your business!' }}
         </footer>
 
     </main>
@@ -967,6 +976,11 @@
             document.getElementById('receipt80Button')
                 .classList.toggle('secondary', selectedMode !== '80');
         }
+        @if($settings->auto_print_invoice)
+        window.addEventListener('load', function () {
+            window.print();
+        });
+        @endif
     </script>
 
 </body>

@@ -8,7 +8,9 @@ use App\Models\BranchProduct;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\HeldBill;
 use App\Models\Order;
+use App\Models\PosSetting;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
@@ -77,6 +79,15 @@ class POSController extends Controller
 
         $catalogPreview = !$branch;
 
+$settings = $branch
+    ? PosSetting::firstOrCreate(
+        [
+            'company_id' => $company->id,
+            'branch_id' => $branch->id,
+        ]
+    )
+    : new PosSetting();
+
         $customers = Customer::where('company_id', $company->id)
             ->where('is_active', true)
             ->orderBy('name')
@@ -115,7 +126,8 @@ class POSController extends Controller
             'customers',
             'categories',
             'products',
-            'catalogPreview'
+            'catalogPreview',
+            'settings'
         ));
     }
 
@@ -213,6 +225,8 @@ class POSController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.variant_id' => ['required', 'integer', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999'],
+            'items.*.discount_type' => ['nullable', 'in:percentage,fixed'],
+            'items.*.discount_value' => ['nullable', 'numeric', 'min:0'],
 
             'customer_id' => ['nullable', 'integer'],
             'customer_name' => ['nullable', 'string', 'max:255'],
@@ -276,6 +290,63 @@ class POSController extends Controller
             ]);
         }
 
+        $posSettings = PosSetting::firstOrCreate(
+            [
+                'company_id' => $company->id,
+                'branch_id' => $branch->id,
+            ]
+        );
+
+        $paymentMethod = $validated['payment_method'];
+
+$paymentMethodSettings = [
+    'cash' => 'allow_cash',
+    'upi' => 'allow_upi',
+    'card' => 'allow_card',
+    'due' => 'allow_due_payment',
+];
+
+if ($paymentMethod === 'split') {
+    if (!$posSettings->allow_split_payment) {
+        throw ValidationException::withMessages([
+            'payment_method' => 'Split Payment is disabled in POS Settings for this branch.',
+        ]);
+    }
+
+    $splitMethods = [
+        'cash' => 'split_cash_amount',
+        'upi' => 'split_upi_amount',
+        'card' => 'split_card_amount',
+    ];
+
+    foreach ($splitMethods as $method => $amountField) {
+        if (
+            (float) ($validated[$amountField] ?? 0) > 0 &&
+            !$posSettings->{'allow_' . $method}
+        ) {
+            throw ValidationException::withMessages([
+                'payment_method' => ucfirst($method) . ' payment is disabled in POS Settings for this branch.',
+            ]);
+        }
+    }
+} elseif (
+    isset($paymentMethodSettings[$paymentMethod]) &&
+    !$posSettings->{$paymentMethodSettings[$paymentMethod]}
+) {
+    throw ValidationException::withMessages([
+        'payment_method' => ucfirst($paymentMethod) . ' payment is disabled in POS Settings for this branch.',
+    ]);
+}
+
+        if (
+            !$posSettings->allow_bill_discount &&
+            (float) ($validated['discount_value'] ?? 0) > 0
+        ) {
+            throw ValidationException::withMessages([
+                'discount_value' => 'Bill discount is disabled in POS Settings for this branch.',
+            ]);
+        }
+
         if (
             $validated['discount_type'] === 'percentage' &&
             ($validated['discount_value'] ?? 0) > 100
@@ -283,6 +354,16 @@ class POSController extends Controller
             throw ValidationException::withMessages([
                 'discount_value' => 'Percentage discount cannot exceed 100%.',
             ]);
+        }
+
+        if (!$posSettings->allow_item_discount) {
+            foreach ($validated['items'] as $requestedItem) {
+                if ((float) ($requestedItem['discount_value'] ?? 0) > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Item discounts are disabled in POS Settings for this branch.',
+                    ]);
+                }
+            }
         }
 
         $customer = null;
@@ -381,6 +462,31 @@ class POSController extends Controller
 
                 $grossCents = (int) round($unitPrice * $quantity * 100);
 
+                $itemDiscountType = $requestedItem['discount_type'] ?? 'fixed';
+                $itemDiscountValue = (float) ($requestedItem['discount_value'] ?? 0);
+
+                if (!is_finite($itemDiscountValue) || $itemDiscountValue < 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Invalid item discount for ' . $product->name . '.',
+                    ]);
+                }
+
+                if ($itemDiscountType === 'percentage' && $itemDiscountValue > 100) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Item discount percentage cannot exceed 100%.',
+                    ]);
+                }
+
+                $individualDiscountCents = $itemDiscountType === 'percentage'
+                    ? (int) round($grossCents * $itemDiscountValue / 100)
+                    : (int) round($itemDiscountValue * 100);
+
+                if ($individualDiscountCents > $grossCents) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Item discount cannot exceed the item total for ' . $product->name . '.',
+                    ]);
+                }
+
                 $items[] = [
                     'variant' => $variant,
                     'product' => $product,
@@ -388,48 +494,59 @@ class POSController extends Controller
                     'quantity' => $quantity,
                     'unit_price' => $unitPrice,
                     'gross_cents' => $grossCents,
+                    'individual_discount_cents' => $individualDiscountCents,
                 ];
 
                 $subtotalCents += $grossCents;
             }
 
-            $discountValue = (float) ($validated['discount_value'] ?? 0);
+            $itemDiscountTotalCents = array_sum(array_column($items, 'individual_discount_cents'));
+            $remainingSubtotalCents = $subtotalCents - $itemDiscountTotalCents;
 
-            $discountCents = $validated['discount_type'] === 'percentage'
-                ? (int) round($subtotalCents * $discountValue / 100)
-                : (int) round($discountValue * 100);
+            $billDiscountValue = (float) ($validated['discount_value'] ?? 0);
 
-            $discountCents = min($discountCents, $subtotalCents);
+            $billDiscountCents = $validated['discount_type'] === 'percentage'
+                ? (int) round($remainingSubtotalCents * $billDiscountValue / 100)
+                : (int) round($billDiscountValue * 100);
+
+            $billDiscountCents = min($billDiscountCents, $remainingSubtotalCents);
+
+            $discountCents = $itemDiscountTotalCents + $billDiscountCents;
 
             $taxCents = 0;
             $orderItems = [];
-            $allocatedDiscount = 0;
+            $allocatedBillDiscount = 0;
             $lastIndex = count($items) - 1;
 
             foreach ($items as $index => $item) {
+                $itemRemainingCents = $item['gross_cents'] - $item['individual_discount_cents'];
+
                 if ($index === $lastIndex) {
-                    $itemDiscountCents = $discountCents - $allocatedDiscount;
+                    $allocatedItemBillDiscount = $billDiscountCents - $allocatedBillDiscount;
                 } else {
-                    $itemDiscountCents = $subtotalCents > 0
+                    $allocatedItemBillDiscount = $remainingSubtotalCents > 0
                         ? (int) round(
-                            $discountCents * $item['gross_cents'] / $subtotalCents
+                            $billDiscountCents * $itemRemainingCents / $remainingSubtotalCents
                         )
                         : 0;
 
-                    $itemDiscountCents = min(
-                        $itemDiscountCents,
-                        $item['gross_cents'],
-                        $discountCents - $allocatedDiscount
+                    $allocatedItemBillDiscount = min(
+                        $allocatedItemBillDiscount,
+                        $itemRemainingCents,
+                        $billDiscountCents - $allocatedBillDiscount
                     );
                 }
 
-                $allocatedDiscount += $itemDiscountCents;
+                $allocatedBillDiscount += $allocatedItemBillDiscount;
+
+                $combinedItemDiscountCents =
+                    $item['individual_discount_cents'] + $allocatedItemBillDiscount;
 
                 $taxRate = $validated['invoice_type'] === 'gst'
                     ? (float) $item['product']->gst_rate
                     : 0;
 
-                $taxableCents = $item['gross_cents'] - $itemDiscountCents;
+                $taxableCents = $item['gross_cents'] - $combinedItemDiscountCents;
                 $itemTaxCents = (int) round($taxableCents * $taxRate / 100);
 
                 $taxCents += $itemTaxCents;
@@ -450,7 +567,7 @@ class POSController extends Controller
                     'product_image' => $item['product']->image,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
-                    'discount' => $itemDiscountCents / 100,
+                    'discount' => $combinedItemDiscountCents / 100,
                     'tax_rate' => $taxRate,
                     'tax_amount' => $itemTaxCents / 100,
                     'line_total' => ($taxableCents + $itemTaxCents) / 100,
@@ -796,7 +913,17 @@ class POSController extends Controller
 
         $order = $query->findOrFail($orderId);
 
-        return view('admin.pos.invoice', compact('order'));
+        $settings = PosSetting::firstOrCreate(
+    [
+        'company_id' => $order->company_id,
+        'branch_id' => $order->branch_id,
+    ],
+    [
+        'default_invoice_type' => 'non_gst',
+    ]
+);
+
+return view('admin.pos.invoice', compact('order', 'settings'));
     }
 
     public function newBill()
@@ -804,19 +931,353 @@ class POSController extends Controller
         return view('admin.pos.new-bill');
     }
 
-    public function sales()
-    {
-        return view('admin.pos.sales');
+    public function sales(Request $request)
+{
+    [$company, $branch, $user] = $this->heldBillContext($request);
+
+        $posSettings = PosSetting::firstOrCreate(
+            [
+                'company_id' => $company->id,
+                'branch_id' => $branch->id,
+            ]
+        );
+
+        if (
+            !$posSettings->allow_bill_discount &&
+            (float) ($validated['discount_value'] ?? 0) > 0
+        ) {
+            throw ValidationException::withMessages([
+                'discount_value' => 'Bill discount is disabled in POS Settings for this branch.',
+            ]);
+        }
+
+        if (!$posSettings->allow_item_discount) {
+            foreach ($validated['items'] as $requestedItem) {
+                if ((float) ($requestedItem['discount_value'] ?? 0) > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Item discounts are disabled in POS Settings for this branch.',
+                    ]);
+                }
+            }
+        }
+
+    $query = Order::with(['items', 'payments'])
+        ->where('company_id', $company->id)
+        ->where('branch_id', $branch->id)
+        ->where('order_type', 'pos');
+
+    // Search invoice, order number and customer.
+    if ($request->filled('search')) {
+        $search = trim($request->search);
+
+        $query->where(function ($q) use ($search) {
+            $q->where('invoice_number', 'like', "%{$search}%")
+                ->orWhere('order_number', 'like', "%{$search}%")
+                ->orWhere('customer_name', 'like', "%{$search}%")
+                ->orWhere('customer_phone', 'like', "%{$search}%");
+        });
     }
 
-    public function heldBills()
-    {
-        return view('admin.pos.held-bills');
+    // Filter by payment status.
+    if ($request->filled('payment_status')) {
+        $query->where('payment_status', $request->payment_status);
     }
 
-    public function settings()
+    // Filter by date range.
+    if ($request->filled('from_date')) {
+        $query->whereDate('placed_at', '>=', $request->from_date);
+    }
+
+    if ($request->filled('to_date')) {
+        $query->whereDate('placed_at', '<=', $request->to_date);
+    }
+
+    $sales = $query
+        ->latest('placed_at')
+        ->paginate(15)
+        ->withQueryString();
+
+    return view('admin.pos.sales', compact(
+        'sales',
+        'company',
+        'branch'
+    ));
+}
+
+    /**
+     * Resolve the active company and authorized POS branch.
+     */
+    private function heldBillContext(Request $request): array
     {
-        return view('admin.pos.settings');
+        $user = auth()->user();
+
+        abort_unless($user, 403);
+
+        $company = $user->company_id
+            ? Company::whereKey($user->company_id)
+                ->where('is_active', true)
+                ->first()
+            : Company::where('is_active', true)
+                ->orderBy('id')
+                ->first();
+
+        abort_unless($company, 403, 'No active company found.');
+
+        $isSuperAdmin = $user->role?->role_code === 'super_admin';
+
+        if ($isSuperAdmin) {
+            $branchId = $request->input('branch_id')
+                ?: $request->query('branch_id')
+                ?: $user->branch_id;
+
+            $branchQuery = Branch::where('company_id', $company->id)
+                ->where('is_active', true);
+
+            $branch = $branchId
+                ? $branchQuery->whereKey($branchId)->first()
+                : $branchQuery->orderBy('branch_name')->first();
+        } else {
+            $branch = Branch::where('company_id', $company->id)
+                ->where('is_active', true)
+                ->whereKey($user->branch_id)
+                ->first();
+        }
+
+        abort_unless($branch, 403, 'No valid active branch is available.');
+
+        return [$company, $branch, $user];
+    }
+
+    /**
+     * Display only the logged-in staff member's held bills.
+     */
+    public function heldBills(Request $request)
+    {
+        [$company, $branch, $user] = $this->heldBillContext($request);
+
+        $heldBills = HeldBill::with('user')
+            ->where('company_id', $company->id)
+            ->where('branch_id', $branch->id)
+            ->where('user_id', $user->id)
+            ->latest()
+            ->get();
+
+        return view('admin.pos.held-bills', compact(
+            'heldBills',
+            'company',
+            'branch'
+        ));
+    }
+
+    /**
+     * Save a POS cart without creating an order or deducting stock.
+     */
+    public function storeHeldBill(Request $request)
+    {
+        $validated = $request->validate([
+            'branch_id' => ['nullable', 'integer'],
+
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.variant_id' => ['required', 'integer', 'distinct'],
+            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999'],
+            'items.*.discount_type' => ['nullable', 'in:percentage,fixed'],
+            'items.*.discount_value' => ['nullable', 'numeric', 'min:0'],
+
+            'customer_id' => ['nullable', 'integer'],
+            'customer_name' => ['nullable', 'string', 'max:255'],
+            'customer_phone' => ['nullable', 'string', 'max:30'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+
+            'invoice_type' => ['required', 'in:gst,non_gst'],
+            'discount_type' => ['required', 'in:percentage,fixed'],
+            'discount_value' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        [$company, $branch, $user] = $this->heldBillContext($request);
+
+
+        if (
+            $validated['discount_type'] === 'percentage' &&
+            ($validated['discount_value'] ?? 0) > 100
+        ) {
+            throw ValidationException::withMessages([
+                'discount_value' => 'Percentage discount cannot exceed 100%.',
+            ]);
+        }
+
+        $variantIds = collect($validated['items'])
+            ->pluck('variant_id')
+            ->unique();
+
+        $validVariantCount = ProductVariant::whereIn('id', $variantIds)
+            ->whereHas('product', function ($query) use ($company) {
+                $query->where('company_id', $company->id);
+            })
+            ->count();
+
+        if ($validVariantCount !== $variantIds->count()) {
+            throw ValidationException::withMessages([
+                'items' => 'One or more selected products are invalid.',
+            ]);
+        }
+
+        if (!empty($validated['customer_id'])) {
+            $customerExists = Customer::where('company_id', $company->id)
+                ->where('is_active', true)
+                ->whereKey($validated['customer_id'])
+                ->exists();
+
+            if (!$customerExists) {
+                throw ValidationException::withMessages([
+                    'customer_id' => 'The selected customer is invalid.',
+                ]);
+            }
+        }
+
+        $heldBill = HeldBill::create([
+            'company_id' => $company->id,
+            'branch_id' => $branch->id,
+            'user_id' => $user->id,
+            'customer_id' => $validated['customer_id'] ?? null,
+            'customer_name' => $validated['customer_name'] ?? null,
+            'customer_phone' => $validated['customer_phone'] ?? null,
+            'customer_email' => $validated['customer_email'] ?? null,
+            'invoice_type' => $validated['invoice_type'],
+            'discount_type' => $validated['discount_type'],
+            'discount_value' => $validated['discount_value'] ?? 0,
+            'items' => $validated['items'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bill held successfully.',
+            'held_bill_id' => $heldBill->id,
+        ], 201);
+    }
+
+    /**
+     * Retrieve a held bill belonging to the logged-in creator.
+     */
+    public function resumeHeldBill(Request $request, HeldBill $heldBill)
+    {
+        [$company, $branch, $user] = $this->heldBillContext($request);
+
+        abort_unless(
+            $heldBill->company_id === $company->id &&
+            $heldBill->branch_id === $branch->id &&
+            $heldBill->user_id === $user->id,
+            404
+        );
+
+        return response()->json([
+            'success' => true,
+            'held_bill' => [
+                'id' => $heldBill->id,
+                'items' => $heldBill->items,
+                'customer_id' => $heldBill->customer_id,
+                'customer_name' => $heldBill->customer_name,
+                'customer_phone' => $heldBill->customer_phone,
+                'customer_email' => $heldBill->customer_email,
+                'invoice_type' => $heldBill->invoice_type,
+                'discount_type' => $heldBill->discount_type,
+                'discount_value' => (float) $heldBill->discount_value,
+            ],
+        ]);
+    }
+
+    /**
+     * Delete only the logged-in creator's held bill.
+     */
+    public function deleteHeldBill(Request $request, HeldBill $heldBill)
+    {
+        [$company, $branch, $user] = $this->heldBillContext($request);
+
+        abort_unless(
+            $heldBill->company_id === $company->id &&
+            $heldBill->branch_id === $branch->id &&
+            $heldBill->user_id === $user->id,
+            404
+        );
+
+        $heldBill->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Held bill deleted successfully.',
+        ]);
+    }
+
+    public function settings(Request $request)
+    {
+        [$company, $branch, $user] = $this->heldBillContext($request);
+
+        $settings = PosSetting::firstOrCreate(
+            [
+                'company_id' => $company->id,
+                'branch_id' => $branch->id,
+            ],
+            [
+                'default_invoice_type' => 'non_gst',
+            ]
+        );
+
+        return view('admin.pos.settings', compact(
+            'company',
+            'branch',
+            'settings'
+        ));
+    }
+
+    public function updateSettings(Request $request)
+    {
+        [$company, $branch, $user] = $this->heldBillContext($request);
+
+        $validated = $request->validate([
+            'default_invoice_type' => ['required', 'in:gst,non_gst'],
+            'allow_cash' => ['nullable', 'boolean'],
+            'allow_upi' => ['nullable', 'boolean'],
+            'allow_card' => ['nullable', 'boolean'],
+            'allow_split_payment' => ['nullable', 'boolean'],
+            'allow_due_payment' => ['nullable', 'boolean'],
+            'show_customer_details' => ['nullable', 'boolean'],
+            'show_gst_breakdown' => ['nullable', 'boolean'],
+            'receipt_footer' => ['nullable', 'string', 'max:1000'],
+            'confirm_before_checkout' => ['nullable', 'boolean'],
+            'auto_print_invoice' => ['nullable', 'boolean'],
+            'allow_item_discount' => ['nullable', 'boolean'],
+            'allow_bill_discount' => ['nullable', 'boolean'],
+        ]);
+
+        $booleanFields = [
+            'allow_cash',
+            'allow_upi',
+            'allow_card',
+            'allow_split_payment',
+            'allow_due_payment',
+            'show_customer_details',
+            'show_gst_breakdown',
+            'confirm_before_checkout',
+            'auto_print_invoice',
+            'allow_item_discount',
+            'allow_bill_discount',
+        ];
+
+        foreach ($booleanFields as $field) {
+            $validated[$field] = $request->boolean($field);
+        }
+
+        PosSetting::updateOrCreate(
+            [
+                'company_id' => $company->id,
+                'branch_id' => $branch->id,
+            ],
+            $validated
+        );
+
+        return redirect()
+            ->route('admin.pos.settings', ['branch_id' => $branch->id])
+            ->with('success', 'POS billing settings saved successfully.');
     }
 }
+
 
