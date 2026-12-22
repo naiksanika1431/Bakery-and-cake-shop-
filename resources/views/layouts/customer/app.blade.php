@@ -1,1093 +1,444 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>@yield('title', 'Home') | ZAPCODEX Bakery &amp; Cake Shop</title>
-
-    <meta name="theme-color" content="#FCEEEB">
-    <meta name="description" content="Discover freshly baked cakes, pastries, desserts and more at ZAPCODEX Bakery & Cake Shop.">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <style>
-        :root {
-            --pink-bg: #FCEEEB;
-            --pink-light: #FCEFE9;
-            --pink-soft: #FAE7E3;
-            --pink-card: #FFF7F4;
-            --pink-border: #EBD5D1;
-            --pink-shadow: #E9C9C4;
-
-            --wine: #592122;
-            --wine-dark: #421719;
-            --wine-light: #793638;
-
-            --ink: #211414;
-            --muted: #806C68;
-            --white: #FFFFFF;
-
-            --font-heading: 'DM Serif Display', Georgia, serif;
-            --font-body: 'DM Sans', sans-serif;
-            --font-elegant: 'Cormorant Garamond', Georgia, serif;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        html {
-            scroll-behavior: smooth;
-            scroll-padding-top: 90px;
-        }
-
-        body {
-            margin: 0;
-            overflow-x: hidden;
-            background: var(--pink-bg);
-            color: var(--ink);
-            font-family: var(--font-body);
-            -webkit-font-smoothing: antialiased;
-        }
-
-        ::selection {
-            background: var(--wine);
-            color: var(--white);
-        }
-
-        a {
-            text-decoration: none;
-        }
-
-        img {
-            max-width: 100%;
-        }
-
-        h1, h2, h3, h4, h5, h6 {
-            color: var(--ink);
-            font-family: var(--font-heading);
-            font-weight: 400;
-        }
-
-        button, input, select, textarea {
-            font-family: var(--font-body);
-        }
-
-        :focus-visible {
-            outline: 2px solid var(--wine);
-            outline-offset: 4px;
-        }
-
-        /* NAVBAR */
-
-        .customer-navbar {
-            position: sticky;
-            top: 0;
-            z-index: 1050;
-            width: 100%;
-            padding: 13px 0;
-            background: rgba(252, 238, 235, .96);
-            border-bottom: 1px solid rgba(89, 33, 34, .09);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            box-shadow: 0 4px 20px rgba(89, 33, 34, .035);
-        }
-
-        .customer-navbar .container {
-            max-width: 1440px;
-        }
-
-        .customer-brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            flex-shrink: 0;
-            color: var(--ink);
-        }
-
-        .customer-brand:hover {
-            color: var(--wine);
-        }
-
-        .brand-flower {
-            color: var(--wine);
-            font-size: 1.8rem;
-        }
-
-        .brand-logo {
-            display: flex;
-            flex-direction: column;
-            line-height: .95;
-        }
-
-        .brand-name {
-            color: var(--ink);
-            font-family: var(--font-heading);
-            font-size: 1.85rem;
-            letter-spacing: -.8px;
-        }
-
-        .brand-tagline {
-            margin-top: 7px;
-            color: var(--wine);
-            font-size: .55rem;
-            font-weight: 700;
-            letter-spacing: .25em;
-            text-align: center;
-        }
-
-        .customer-navbar .navbar-nav {
-            align-items: center;
-            gap: 3px;
-        }
-
-        .customer-navbar .nav-link {
-            position: relative;
-            padding: 11px 9px !important;
-            color: var(--ink);
-            font-size: .83rem;
-            font-weight: 600;
-            white-space: nowrap;
-            transition: color .25s ease;
-        }
-
-        .customer-navbar .nav-link::after {
-            position: absolute;
-            right: 9px;
-            bottom: 4px;
-            left: 9px;
-            height: 2px;
-            background: var(--wine);
-            border-radius: 5px;
-            content: "";
-            transform: scaleX(0);
-            transform-origin: center;
-            transition: transform .25s ease;
-        }
-
-        .customer-navbar .nav-link:hover,
-        .customer-navbar .nav-link.active {
-            color: var(--wine);
-        }
-
-        .customer-navbar .nav-link:hover::after,
-        .customer-navbar .nav-link.active::after {
-            transform: scaleX(1);
-        }
-
-        .customer-actions {
-            gap: 9px;
-        }
-
-        .sb-branch-select {
-            width: 140px;
-            min-height: 39px;
-            padding: 7px 28px 7px 12px;
-            border: 1px solid var(--pink-border);
-            border-radius: 30px;
-            background-color: var(--pink-card);
-            color: var(--wine);
-            font-size: .76rem;
-            font-weight: 600;
-            cursor: pointer;
-            box-shadow: none !important;
-        }
-
-        .sb-branch-select:focus {
-            border-color: var(--wine);
-        }
-
-        .sb-icon-link {
-            position: relative;
-            display: inline-flex;
-            width: 39px;
-            height: 39px;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            color: var(--ink);
-            font-size: 1.15rem;
-            transition: all .25s ease;
-        }
-
-        .sb-icon-link:hover {
-            background: var(--pink-soft);
-            color: var(--wine);
-            transform: translateY(-2px);
-        }
-
-        .sb-cart-badge {
-            position: absolute;
-            top: 0;
-            right: -2px;
-            display: grid;
-            min-width: 17px;
-            height: 17px;
-            padding: 0 4px;
-            place-items: center;
-            border: 2px solid var(--pink-bg);
-            border-radius: 50px;
-            background: var(--wine);
-            color: var(--white);
-            font-size: .62rem;
-            font-weight: 700;
-        }
-
-        .sb-login-link {
-            color: var(--ink);
-            font-size: .82rem;
-            font-weight: 700;
-            white-space: nowrap;
-            transition: color .2s ease;
-        }
-
-        .sb-login-link:hover {
-            color: var(--wine-light);
-        }
-
-        .btn-order-online {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 10px 17px;
-            border: 1px solid var(--wine);
-            border-radius: 50px;
-            background: var(--wine);
-            color: var(--white);
-            font-size: .8rem;
-            font-weight: 700;
-            white-space: nowrap;
-            box-shadow: 0 5px 14px rgba(89, 33, 34, .13);
-            transition: all .25s ease;
-        }
-
-        .btn-order-online:hover {
-            transform: translateY(-2px);
-            border-color: var(--wine-dark);
-            background: var(--wine-dark);
-            color: var(--white);
-            box-shadow: 0 9px 20px rgba(89, 33, 34, .2);
-        }
-
-        .btn-order-online i {
-            transition: transform .25s ease;
-        }
-
-        .btn-order-online:hover i {
-            transform: translateX(4px);
-        }
-
-        /* CUSTOM MENU BUTTON - NO THREE LINES */
-
-        .customer-navbar .navbar-toggler {
-            display: inline-flex;
-            width: auto;
-            min-width: 88px;
-            height: 42px;
-            align-items: center;
-            justify-content: center;
-            gap: 9px;
-            padding: 0 14px;
-            border: 1px solid var(--pink-border);
-            border-radius: 30px;
-            background: var(--pink-card);
-            color: var(--wine);
-            box-shadow: none;
-        }
-
-        .customer-navbar .navbar-toggler:focus {
-            box-shadow: 0 0 0 3px rgba(89, 33, 34, .12);
-        }
-
-        .menu-toggle-label {
-            font-size: .72rem;
-            font-weight: 700;
-            letter-spacing: .12em;
-        }
-
-        .menu-chevron {
-            font-size: .85rem;
-            transition: transform .25s ease;
-        }
-
-        .customer-navbar .navbar-toggler[aria-expanded="true"] .menu-chevron {
-            transform: rotate(180deg);
-        }
-
-        /* MAIN CONTENT */
-
-        main {
-            position: relative;
-            min-height: 55vh;
-            background: var(--pink-bg);
-        }
-
-        .sb-section-label {
-            display: block;
-            margin-bottom: 12px;
-            color: var(--wine);
-            font-size: .7rem;
-            font-weight: 700;
-            letter-spacing: .32em;
-            text-transform: uppercase;
-        }
-
-        .sb-section-heading {
-            margin: 0;
-            color: var(--ink);
-            font-family: var(--font-heading);
-            font-size: clamp(2.2rem, 4vw, 3.7rem);
-            line-height: 1.05;
-        }
-
-        .sb-section-heading em {
-            color: var(--wine);
-            font-family: var(--font-elegant);
-            font-weight: 600;
-        }
-
-        .sb-elegant-text {
-            color: var(--muted);
-            font-family: var(--font-elegant);
-            font-size: 1.3rem;
-            font-style: italic;
-        }
-
-        .sb-primary-btn,
-        .sb-outline-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 9px;
-            padding: 12px 25px;
-            border: 1px solid var(--wine);
-            border-radius: 50px;
-            font-size: .9rem;
-            font-weight: 600;
-            transition: all .25s ease;
-        }
-
-        .sb-primary-btn {
-            background: var(--wine);
-            color: var(--white);
-        }
-
-        .sb-primary-btn:hover {
-            transform: translateY(-2px);
-            background: var(--wine-dark);
-            color: var(--white);
-            box-shadow: 0 8px 18px rgba(89, 33, 34, .18);
-        }
-
-        .sb-outline-btn {
-            background: transparent;
-            color: var(--wine);
-        }
-
-        .sb-outline-btn:hover {
-            transform: translateY(-2px);
-            background: var(--wine);
-            color: var(--white);
-        }
-
-        .sb-soft-card {
-            overflow: hidden;
-            border: 1px solid rgba(89, 33, 34, .07);
-            border-radius: 20px;
-            background: var(--pink-card);
-            box-shadow: 0 7px 24px rgba(89, 33, 34, .045);
-            transition: transform .3s ease, box-shadow .3s ease;
-        }
-
-        .sb-soft-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 14px 32px rgba(89, 33, 34, .1);
-        }
-
-        main .form-control,
-        main .form-select {
-            min-height: 44px;
-            border: 1px solid var(--pink-border);
-            border-radius: 10px;
-            background-color: var(--pink-card);
-            color: var(--ink);
-            box-shadow: none;
-        }
-
-        main .form-control:focus,
-        main .form-select:focus {
-            border-color: var(--wine);
-            box-shadow: 0 0 0 3px rgba(89, 33, 34, .08);
-        }
-
-        main .form-control::placeholder {
-            color: #A58D87;
-        }
-
-        /* FOOTER */
-
-        .customer-footer {
-            position: relative;
-            overflow: hidden;
-            margin-top: 65px;
-            padding: 65px 0 22px;
-            background: var(--wine);
-            color: rgba(255, 255, 255, .82);
-        }
-
-        .customer-footer::before {
-            position: absolute;
-            top: -90px;
-            right: -80px;
-            width: 270px;
-            height: 270px;
-            border: 1px solid rgba(255, 255, 255, .09);
-            border-radius: 50%;
-            box-shadow:
-                0 0 0 25px rgba(255, 255, 255, .025),
-                0 0 0 50px rgba(255, 255, 255, .02);
-            content: "";
-            pointer-events: none;
-        }
-
-        .customer-footer::after {
-            position: absolute;
-            bottom: -120px;
-            left: -100px;
-            width: 260px;
-            height: 260px;
-            border: 1px solid rgba(255, 255, 255, .08);
-            border-radius: 50%;
-            content: "";
-            pointer-events: none;
-        }
-
-        .customer-footer .container {
-            position: relative;
-            z-index: 1;
-        }
-
-        .sb-footer-brand {
-            display: inline-block;
-            margin-bottom: 5px;
-            color: var(--white);
-            font-family: var(--font-heading);
-            font-size: 2.35rem;
-            line-height: 1;
-        }
-
-        .sb-footer-brand:hover {
-            color: #F5C8C8;
-        }
-
-        .sb-footer-tagline {
-            display: block;
-            margin-bottom: 19px;
-            color: #E9BFC0;
-            font-size: .65rem;
-            font-weight: 700;
-            letter-spacing: .25em;
-        }
-
-        .customer-footer p {
-            max-width: 350px;
-            margin-bottom: 10px;
-            color: rgba(255, 255, 255, .76);
-            font-size: .9rem;
-            line-height: 1.8;
-        }
-
-        .customer-footer h5 {
-            margin-bottom: 20px;
-            color: var(--white);
-            font-family: var(--font-heading);
-            font-size: 1.35rem;
-        }
-
-        .customer-footer a {
-            color: rgba(255, 255, 255, .78);
-            transition: color .2s ease, transform .2s ease;
-        }
-
-        .customer-footer a:hover {
-            color: #F5C8C8;
-        }
-
-        .sb-footer-links {
-            margin: 0;
-            padding: 0;
-            list-style: none;
-        }
-
-        .sb-footer-links li {
-            margin-bottom: 12px;
-        }
-
-        .sb-footer-links a {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            font-size: .9rem;
-        }
-
-        .sb-footer-links a i {
-            color: #E9BFC0;
-            font-size: .75rem;
-            transition: transform .2s ease;
-        }
-
-        .sb-footer-links a:hover i {
-            transform: translateX(4px);
-        }
-
-        .sb-footer-contact p {
-            display: flex;
-            align-items: flex-start;
-            gap: 11px;
-        }
-
-        .sb-footer-contact i {
-            margin-top: 4px;
-            color: #E9BFC0;
-        }
-
-        .sb-social {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-top: 20px;
-        }
-
-        .sb-social a {
-            display: inline-flex;
-            width: 38px;
-            height: 38px;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid rgba(255, 255, 255, .35);
-            border-radius: 50%;
-            color: var(--white);
-            transition: all .25s ease;
-        }
-
-        .sb-social a:hover {
-            transform: translateY(-4px);
-            border-color: var(--pink-bg);
-            background: var(--pink-bg);
-            color: var(--wine);
-        }
-
-        .sb-footer-divider {
-            height: 1px;
-            margin: 38px 0 18px;
-            border: 0;
-            background: rgba(255, 255, 255, .2);
-        }
-
-        .sb-copyright {
-            margin: 0;
-            color: rgba(255, 255, 255, .7);
-            font-size: .82rem;
-            text-align: center;
-        }
-
-        .sb-copyright span {
-            color: #F0C2C1;
-        }
-
-        /* RESPONSIVE */
-
-        @media (max-width: 1399px) {
-            .customer-navbar .nav-link {
-                padding-right: 7px !important;
-                padding-left: 7px !important;
-                font-size: .79rem;
-            }
-
-            .customer-actions {
-                gap: 7px;
-            }
-
-            .sb-branch-select {
-                width: 125px;
-            }
-
-            .btn-order-online {
-                padding: 9px 12px;
-            }
-        }
-
-        @media (max-width: 991px) {
-            .customer-navbar {
-                padding: 10px 0;
-            }
-
-            .customer-navbar .navbar-collapse {
-                margin-top: 14px;
-                padding: 15px;
-                border: 1px solid var(--pink-border);
-                border-radius: 18px;
-                background: var(--pink-card);
-                box-shadow: 0 12px 25px rgba(89, 33, 34, .07);
-            }
-
-            .customer-navbar .navbar-nav {
-                align-items: stretch;
-                gap: 0;
-            }
-
-            .customer-navbar .nav-link {
-                padding: 12px 8px !important;
-                border-bottom: 1px solid rgba(89, 33, 34, .07);
-                font-size: .94rem;
-            }
-
-            .customer-navbar .nav-link::after {
-                display: none;
-            }
-
-            .customer-navbar .nav-link.active {
-                color: var(--wine);
-                font-weight: 700;
-            }
-
-            .customer-actions {
-                display: flex;
-                flex-wrap: wrap;
-                justify-content: flex-start;
-                padding-top: 15px;
-            }
-
-            .sb-branch-select {
-                width: 180px;
-            }
-
-            .customer-footer {
-                margin-top: 45px;
-                padding-top: 50px;
-            }
-        }
-
-        @media (max-width: 575px) {
-            .brand-name {
-                font-size: 1.55rem;
-            }
-
-            .brand-tagline {
-                font-size: .48rem;
-            }
-
-            .brand-flower {
-                font-size: 1.45rem;
-            }
-
-            .customer-actions {
-                gap: 12px;
-            }
-
-            .customer-actions form {
-                width: 100%;
-            }
-
-            .sb-branch-select {
-                width: 100%;
-            }
-
-            .btn-order-online {
-                padding: 10px 17px;
-                font-size: .82rem;
-            }
-
-            .customer-footer {
-                padding: 45px 0 20px;
-            }
-
-            .sb-footer-brand {
-                font-size: 2rem;
-            }
-
-            .sb-copyright {
-                font-size: .75rem;
-                line-height: 1.7;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                scroll-behavior: auto !important;
-                transition-duration: .01ms !important;
-                animation-duration: .01ms !important;
-                animation-iteration-count: 1 !important;
-            }
-        }
-
-        @media print {
-            .customer-navbar,
-            .customer-footer {
-                display: none !important;
-            }
-
-            body,
-            main {
-                background: #fff !important;
-            }
-        }
-    </style>
-
-    @stack('styles')
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>@yield('title', 'Home') | ZAPCODEX Bakery &amp; Cake Shop</title>
+<meta name="theme-color" content="#451619">
+<meta name="description" content="Discover freshly baked cakes, pastries, desserts and more at ZAPCODEX Bakery & Cake Shop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+@vite(['resources/css/app.css', 'resources/js/app.js'])
+<style>
+:root{
+  --pink-bg:#FDF5F3;--pink-light:#FCEFE9;--pink-soft:#F8E3DF;--pink-card:#FFFBFA;
+  --pink-border:#EDD8D4;--pink-shadow:#E5C0BA;
+  --wine:#672528;--wine-dark:#451619;--wine-light:#8A3B3E;
+  --gold:#E8BD7A;--gold-dark:#C99A55;--ink:#271518;--muted:#7D6764;--white:#fff;
+  --font-heading:'Fraunces',Georgia,serif;--font-body:'DM Sans',system-ui,sans-serif;--font-elegant:'Fraunces',Georgia,serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --shadow-sm:0 4px 14px rgba(69,22,25,.08);--shadow-md:0 14px 34px rgba(69,22,25,.12);
+  --radius:16px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:150px}
+body{margin:0;overflow-x:hidden;background:var(--pink-bg);color:var(--ink);font-family:var(--font-body);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;transition:color .2s var(--ease),background .2s var(--ease)}
+img{max-width:100%}
+h1,h2,h3,h4,h5,h6{font-family:var(--font-heading);font-weight:500;color:var(--ink);letter-spacing:-.01em}
+:focus-visible{outline:2px solid var(--wine);outline-offset:3px}
+main{min-height:55vh}
+.wrap{max-width:1320px;padding-left:20px;padding-right:20px}
+
+/* Top strip */
+.top-strip{background:linear-gradient(90deg,var(--wine-dark),var(--wine));color:#fbe9e6;font-size:.8rem;padding:9px 0;letter-spacing:.02em}
+.top-strip .container{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top-strip i{color:var(--gold);margin-right:7px}
+
+/* Navbar */
+.customer-navbar{position:sticky;top:0;z-index:1050;padding:0;background:rgba(255,251,250,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--pink-border);transition:box-shadow .3s}
+.customer-navbar.is-scrolled{box-shadow:0 10px 28px rgba(69,22,25,.12)}
+.customer-navbar>.container{flex-direction:column;align-items:stretch}
+.customer-nav-top{display:flex;align-items:center;gap:20px;padding:14px 0}
+.customer-brand{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.brand-flower,.sb-avatar,.feature-icon{display:grid;place-items:center;flex-shrink:0;border-radius:50%}
+.brand-flower{width:48px;height:48px;background:linear-gradient(145deg,var(--wine-light),var(--wine-dark));color:var(--gold);font-size:1.35rem;box-shadow:0 0 0 3px var(--pink-card),0 0 0 4px var(--gold)}
+.brand-name{display:block;font:700 1.6rem/1 var(--font-heading);color:var(--wine-dark);letter-spacing:.06em}
+.brand-tagline{display:block;margin-top:5px;font:italic 500 .82rem var(--font-heading);color:var(--wine-light)}
+
+.customer-actions{display:flex;align-items:center;gap:12px;flex:1;justify-content:flex-end;min-width:0}
+.sb-branch-select{width:170px;height:44px;border-radius:30px;border:1px solid var(--pink-border);background-color:var(--pink-bg);color:var(--wine);font-size:.82rem;font-weight:600;cursor:pointer}
+.sb-branch-select:focus{border-color:var(--wine);box-shadow:0 0 0 3px rgba(103,37,40,.1)}
+
+/* Live search */
+.customer-live-search{position:relative;flex:1;max-width:380px;min-width:0}
+.customer-search-form{display:flex;align-items:center;gap:9px;height:44px;padding:0 5px 0 16px;background:#fff;border:1px solid var(--pink-border);border-radius:30px;color:var(--muted);transition:border-color .2s,box-shadow .2s}
+.customer-search-form:focus-within{border-color:var(--wine);box-shadow:0 0 0 3px rgba(103,37,40,.1)}
+.customer-search-form input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:.88rem;color:var(--ink)}
+.customer-search-form button{width:34px;height:34px;border:0;border-radius:50%;background:var(--wine);color:#fff;transition:background .2s,transform .2s}
+.customer-search-form button:hover{background:var(--wine-dark);transform:translateX(2px)}
+.customer-search-suggestions{position:absolute;top:calc(100% + 10px);right:0;width:max(100%,360px);max-height:420px;overflow-y:auto;padding:8px;background:#fff;border:1px solid var(--pink-border);border-radius:18px;box-shadow:0 20px 44px rgba(69,22,25,.18);z-index:2000}
+.customer-search-suggestions[hidden]{display:none}
+.customer-search-item{display:flex;align-items:center;gap:12px;padding:9px;border-radius:12px;color:var(--wine)}
+.customer-search-item:hover,.customer-search-item.is-active{background:var(--pink-bg)}
+.customer-search-item img{width:50px;height:50px;object-fit:cover;border-radius:11px}
+.customer-search-item-info{flex:1;min-width:0}
+.customer-search-item-name{display:block;font-size:.86rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.customer-search-item-category{display:block;font-size:.72rem;color:var(--muted)}
+.customer-search-item-price{font-size:.84rem;font-weight:700;color:var(--wine-dark)}
+.customer-search-item mark{padding:0 2px;border-radius:3px;background:#f7d8c9}
+.customer-search-all{display:block;margin-top:6px;padding:11px;text-align:center;border-radius:12px;background:var(--wine);color:#fff;font-size:.82rem;font-weight:700}
+.customer-search-all:hover{color:#fff;background:var(--wine-dark)}
+.customer-search-message{padding:18px;text-align:center;font-size:.82rem;color:var(--muted)}
+
+/* Icons, user */
+.sb-icon-link{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);font-size:1.2rem;border:1px solid var(--pink-border);background:#fff}
+.sb-icon-link:hover{background:var(--pink-soft);color:var(--wine)}
+.sb-cart-badge{position:absolute;top:-4px;right:-4px;min-width:20px;padding:0 5px;border-radius:20px;background:var(--wine);color:#fff;font:700 .65rem/20px var(--font-body);text-align:center;border:2px solid #fff}
+.sb-cart-badge.is-empty{display:none}
+.sb-login-link{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border:1px solid var(--pink-border);border-radius:30px;background:#fff;color:var(--ink);font-size:.86rem;font-weight:700}
+.sb-login-link:hover{background:var(--pink-soft);color:var(--wine)}
+a.sb-login-link{padding:10px 16px}
+.sb-avatar{width:32px;height:32px;background:var(--wine);color:#fff;text-transform:uppercase;font-size:.85rem}
+.customer-user-dropdown .dropdown-menu{min-width:220px;padding:8px;margin-top:10px!important;border:1px solid var(--pink-border);border-radius:14px;box-shadow:var(--shadow-md)}
+.customer-user-dropdown .dropdown-item{display:flex;align-items:center;padding:10px 12px;border-radius:9px;font-weight:600;font-size:.86rem}
+.customer-user-dropdown .dropdown-item:hover,.customer-user-dropdown .dropdown-item.active{background:var(--pink-soft);color:var(--wine)}
+.customer-user-dropdown .dropdown-item i{margin-right:10px}
+
+/* Buttons */
+.btn-order-online,.sb-primary-btn,.sb-outline-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 24px;border:1px solid var(--wine);border-radius:40px;background:var(--wine);color:#fff;font-size:.86rem;font-weight:700;transition:all .25s var(--ease)}
+.btn-order-online:hover,.sb-primary-btn:hover{background:var(--wine-dark);color:#fff;transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+.sb-outline-btn{background:transparent;color:var(--wine)}
+.sb-outline-btn:hover{background:var(--wine);color:#fff}
+.customer-navbar .navbar-toggler{padding:9px 16px;border:1px solid var(--pink-border);border-radius:30px;color:var(--wine);font-size:.85rem;font-weight:700;background:#fff}
+.customer-navbar .navbar-toggler:focus{box-shadow:0 0 0 3px rgba(103,37,40,.12)}
+
+/* Main links */
+.customer-main-links{justify-content:center;gap:34px;width:100%}
+.customer-main-links .nav-link{position:relative;padding:13px 2px;border-bottom:3px solid transparent;color:var(--ink);font-size:.9rem;font-weight:600;letter-spacing:.02em}
+.customer-main-links .nav-link:hover,.customer-main-links .nav-link.active{color:var(--wine);border-bottom-color:var(--gold)}
+
+/* Shared components */
+.sb-section-label{display:block;margin-bottom:8px;color:var(--wine);font-weight:700;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase}
+.sb-section-heading{font-size:clamp(2rem,4vw,3.3rem);line-height:1.1}
+.sb-section-heading em,.sb-elegant-text{font-family:var(--font-elegant);font-style:italic;color:var(--wine)}
+.sb-soft-card{overflow:hidden;background:var(--pink-card);border:1px solid var(--pink-border);border-radius:20px;transition:box-shadow .25s,transform .25s}
+.sb-soft-card:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(69,22,25,.11)}
+main .form-control,main .form-select{min-height:46px;border-color:var(--pink-border);border-radius:11px;background-color:var(--pink-card)}
+main .form-control:focus,main .form-select:focus{border-color:var(--wine);box-shadow:0 0 0 3px rgba(103,37,40,.1)}
+
+/* Feature strip */
+.feature-strip{margin-top:64px}
+.feature-grid{display:grid;grid-template-columns:repeat(4,1fr);background:var(--pink-card);border:1px solid var(--pink-border);border-radius:24px;padding:10px;box-shadow:var(--shadow-sm)}
+.feature-item{display:flex;align-items:center;gap:14px;padding:18px 20px}
+.feature-item+.feature-item{border-left:1px dashed var(--pink-shadow)}
+.feature-icon{width:52px;height:52px;background:var(--pink-soft);color:var(--wine);font-size:1.35rem;transition:all .3s var(--ease)}
+.feature-item:hover .feature-icon{background:var(--wine);color:var(--gold);transform:rotate(-8deg) scale(1.05)}
+.feature-item h6{margin:0;font-size:1.02rem}
+.feature-item p{margin:0;font-size:.8rem;color:var(--muted)}
+
+/* Footer */
+.customer-footer{position:relative;margin-top:80px;padding:68px 0 24px;background:linear-gradient(180deg,var(--wine-dark),#37110f);color:#e9d3d1;font-size:.9rem}
+.customer-footer::before{content:"";position:absolute;left:0;right:0;top:-13px;height:14px;background:radial-gradient(circle at 14px 14px,var(--wine-dark) 13px,transparent 14px) repeat-x;background-size:28px 14px}
+.customer-footer h5{position:relative;margin-bottom:22px;padding-bottom:12px;color:#fff;font-size:1.2rem}
+.customer-footer h5::after{content:"";position:absolute;left:0;bottom:0;width:34px;height:2px;background:var(--gold)}
+.customer-footer a{color:#e9d3d1}.customer-footer a:hover{color:var(--gold)}
+.customer-footer .sb-footer-brand{display:block;margin-bottom:14px;color:#fff;font:700 2.1rem var(--font-heading);letter-spacing:.06em}
+.customer-footer p{color:#d9bfbc}
+.sb-footer-links{list-style:none;padding:0;margin:0}
+.sb-footer-links li{margin-bottom:12px}
+.sb-footer-links a{display:inline-block;transition:transform .2s,color .2s}
+.sb-footer-links a:hover{transform:translateX(5px)}
+.sb-footer-contact p{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.sb-footer-contact i{color:var(--gold);margin-top:3px}
+.sb-social{display:flex;gap:10px;margin-top:22px}
+.sb-social a{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(255,255,255,.25);border-radius:50%;transition:all .25s var(--ease)}
+.sb-social a:hover{background:var(--gold);border-color:var(--gold);color:var(--wine-dark);transform:translateY(-3px)}
+.sb-copyright{margin:40px 0 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.15);text-align:center;font-size:.8rem;color:#c9aeab}
+.back-to-top{position:fixed;right:22px;bottom:22px;z-index:1040;width:46px;height:46px;border:0;border-radius:50%;background:var(--wine);color:#fff;box-shadow:var(--shadow-md);opacity:0;visibility:hidden;transform:translateY(10px);transition:.3s}
+.back-to-top:hover{background:var(--wine-dark)}
+.back-to-top.show{opacity:1;visibility:visible;transform:none}
+
+/* Responsive */
+@media(min-width:1200px){
+  .customer-navbar .navbar-collapse{flex-basis:auto;border-top:1px solid var(--pink-border)}
+  .navbar-toggler{display:none}
+}
+@media(max-width:1199.98px){
+  .customer-nav-top{flex-wrap:wrap;gap:14px}
+  .customer-brand{order:1}
+  .navbar-toggler{order:2;margin-left:auto}
+  .customer-actions{order:3;flex:0 0 100%;flex-wrap:wrap;justify-content:flex-start}
+  .customer-live-search{flex:1;min-width:230px;max-width:none}
+  .customer-main-links{gap:0;padding-bottom:10px}
+  .customer-main-links .nav-link{border-bottom:1px solid var(--pink-soft);padding:13px 4px}
+}
+@media(max-width:991px){
+  .feature-grid{grid-template-columns:1fr 1fr}
+  .feature-item+.feature-item{border-left:0}
+}
+@media(max-width:575px){
+  .wrap{padding-left:16px;padding-right:16px}
+  .top-strip .container{justify-content:center;text-align:center}
+  .top-strip .strip-right{display:none}
+  .customer-live-search{flex-basis:100%;order:-1}
+  .customer-search-suggestions{width:100%}
+  .customer-actions form:first-child{flex:1}
+  .sb-branch-select{width:100%}
+  .feature-grid{grid-template-columns:1fr}
+  .brand-name{font-size:1.35rem}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@media print{.top-strip,.customer-navbar,.feature-strip,.customer-footer,.back-to-top{display:none!important}}
+</style>
+@stack('styles')
 </head>
-
 <body>
 
-    <!-- NAVBAR -->
+<div class="top-strip">
+    <div class="container wrap">
+        <span><i class="bi bi-stars"></i>Freshly baked every day
+            @if(!empty($customerSelectedBranch))
+                at <strong>{{ $customerSelectedBranch->branch_name }}</strong>
+            @endif
+        </span>
+        <span class="strip-right"><i class="bi bi-gift"></i>Custom cakes for every celebration</span>
+    </div>
+</div>
 
-    <nav class="navbar navbar-expand-lg customer-navbar">
-        <div class="container">
-
+<nav class="navbar navbar-expand-xl customer-navbar" id="customerNavbarWrap">
+    <div class="container wrap">
+        <div class="customer-nav-top">
             <a class="customer-brand" href="{{ route('customer.home') }}">
-                <span class="brand-flower">
-                    <i class="bi bi-flower1"></i>
-                </span>
-
-                <span class="brand-logo">
-                    <span class="brand-name">ZAPCODEX</span>
-                    <span class="brand-tagline">PATISSERIE &amp; CAF&Eacute;</span>
-                </span>
+                <span class="brand-flower"><i class="bi bi-flower1"></i></span>
+                <span><span class="brand-name">ZAPCODEX</span><span class="brand-tagline">Patisserie &amp; Café</span></span>
             </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#customerNavbar" aria-controls="customerNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="bi bi-list"></i> Menu
+            </button>
 
-            <!-- Mobile menu button without hamburger lines -->
-            
-            <div class="collapse navbar-collapse" id="customerNavbar">
+            <div class="customer-actions">
+                <form method="POST" action="{{ route('customer.branch.select') }}">
+                    @csrf
+                    <select name="branch_id" class="form-select sb-branch-select" onchange="this.form.submit()" aria-label="Choose your bakery branch" required>
+                        <option value="">Choose Branch</option>
+                        @foreach($customerBranches as $branch)
+                            <option value="{{ $branch->id }}" {{ optional($customerSelectedBranch)->id == $branch->id ? 'selected' : '' }}>{{ $branch->branch_name }}</option>
+                        @endforeach
+                    </select>
+                </form>
 
-                <ul class="navbar-nav mx-auto">
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('customer.home') ? 'active' : '' }}"
-                           href="{{ route('customer.home') }}">
-                            Home
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('customer.categories') ? 'active' : '' }}"
-                           href="{{ route('customer.categories') }}">
-                            Categories
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('customer.products') ? 'active' : '' }}"
-                           href="{{ route('customer.products') }}">
-                            Our Products
-                        </a>
-                    </li>
-
-
-                    @auth('customer')
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->is('custom-cake-booking*') ? 'active' : '' }}"
-                           href="{{ url('/custom-cake-booking') }}">
-                            Custom Cake Booking
-                        </a>
-                    </li>
-                    @endauth
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('customer.about') ? 'active' : '' }}"
-                           href="{{ route('customer.about') }}">
-                            About Us
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('customer.contact') ? 'active' : '' }}"
-                           href="{{ route('customer.contact') }}">
-                            Contact
-                        </a>
-                    </li>
-
-                                        @auth('customer')
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('customer.orders.index') ? 'active' : '' }}" href="{{ route('customer.orders.index') }}">My Orders</a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('customer.orders.track*') ? 'active' : '' }}" href="{{ route('customer.orders.track.latest') }}">Track Order</a>
-                    </li>
-                    @endauth
-
-                </ul>
-
-                <div class="d-flex align-items-center customer-actions">
-
-                    <!-- Branch Selector -->
-                    <form method="POST" action="{{ route('customer.branch.select') }}">
-                        @csrf
-
-                        <select name="branch_id"
-                                class="form-select sb-branch-select"
-                                onchange="this.form.submit()"
-                                aria-label="Choose your bakery branch"
-                                required>
-
-                            <option value="">Choose Branch</option>
-
-                            @foreach($customerBranches as $branch)
-                                <option value="{{ $branch->id }}"
-                                    {{ optional($customerSelectedBranch)->id == $branch->id ? 'selected' : '' }}>
-                                    {{ $branch->branch_name }}
-                                </option>
-                            @endforeach
-
-                        </select>
-                    </form>
-
-                    <!-- Search -->
-                    <a href="#" class="sb-icon-link" aria-label="Search">
+                <div class="customer-live-search" id="customerLiveSearch">
+                    <form method="GET" action="{{ route('customer.products') }}" class="customer-search-form">
                         <i class="bi bi-search"></i>
-                    </a>
-
-                    <!-- Cart -->
-                    @php
-                        $headerCartCount = 0;
-
-                        if (Auth::guard('customer')->check() && session('customer_branch_id')) {
-                            $headerCartCount = \App\Models\CartItem::whereHas('cart', function ($query) {
-                                $query->where('customer_account_id', Auth::guard('customer')->id())
-                                      ->where('branch_id', session('customer_branch_id'))
-                                      ->where('status', 'active');
-                            })->sum('quantity');
-                        }
-                    @endphp
-
-                    <a href="{{ route('customer.cart.index') }}"
-                       class="sb-icon-link"
-                       aria-label="Shopping cart">
-                        <i class="bi bi-cart3"></i>
-                        <span class="sb-cart-badge">{{ number_format((float) $headerCartCount, 0) }}</span>
-                    </a>
-
-                    @auth('customer')
-    <a href="{{ route('customer.account') }}" class="sb-login-link">
-        <i class="bi bi-person-circle"></i>
-        {{ Auth::guard('customer')->user()->name }}
-    </a>
-
-    <form action="{{ route('customer.logout') }}" method="POST" class="d-inline">
-        @csrf
-        <button type="submit" class="btn-order-online">
-            Logout
-            <i class="bi bi-box-arrow-right"></i>
-        </button>
-    </form>
-@else
-    <!-- Login -->
-    <a href="{{ route('customer.login') }}" class="sb-login-link">
-        Login
-    </a>
-
-    <!-- Register -->
-    <a href="{{ route('customer.register') }}" class="btn-order-online">
-        Register
-        <i class="bi bi-arrow-right"></i>
-    </a>
-@endauth
-
+                        <input type="search" name="search" id="customerProductSearch" placeholder="Search cakes, pastries..." value="{{ request('search') }}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="customerSearchSuggestions" aria-label="Search bakery products">
+                        <button type="submit" aria-label="Submit search"><i class="bi bi-arrow-right"></i></button>
+                    </form>
+                    <div id="customerSearchSuggestions" class="customer-search-suggestions" role="listbox" hidden></div>
                 </div>
+
+                @php
+                    $headerCartCount = 0;
+                    if (Auth::guard('customer')->check() && session('customer_branch_id')) {
+                        $headerCartCount = \App\Models\CartItem::whereHas('cart', function ($query) {
+                            $query->where('customer_account_id', Auth::guard('customer')->id())
+                                  ->where('branch_id', session('customer_branch_id'))
+                                  ->where('status', 'active');
+                        })->sum('quantity');
+                    }
+                @endphp
+                <a href="{{ route('customer.cart.index') }}" class="sb-icon-link" aria-label="Shopping cart">
+                    <i class="bi bi-bag"></i>
+                    <span class="sb-cart-badge {{ (float) $headerCartCount <= 0 ? 'is-empty' : '' }}">{{ number_format((float) $headerCartCount, 0) }}</span>
+                </a>
+
+                @auth('customer')
+                    <div class="dropdown customer-user-dropdown">
+                        <button class="sb-login-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="sb-avatar">{{ mb_substr(Auth::guard('customer')->user()->name, 0, 1) }}</span>
+                            <span>{{ Auth::guard('customer')->user()->name }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ route('customer.account') }}"><i class="bi bi-person"></i>My Account</a></li>
+                            <li><a class="dropdown-item {{ request()->routeIs('customer.orders.index') ? 'active' : '' }}" href="{{ route('customer.orders.index') }}"><i class="bi bi-receipt"></i>My Orders</a></li>
+                            <li><a class="dropdown-item {{ request()->routeIs('customer.orders.track*') ? 'active' : '' }}" href="{{ route('customer.orders.track.latest') }}"><i class="bi bi-truck"></i>Track Order</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form action="{{ route('customer.logout') }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i>Logout</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                @else
+                    <a href="{{ route('customer.login') }}" class="sb-login-link"><i class="bi bi-person"></i>Login</a>
+                    <a href="{{ route('customer.register') }}" class="btn-order-online">Register</a>
+                @endauth
             </div>
         </div>
-    </nav>
 
-
-    <!-- PAGE CONTENT -->
-
-    <main>
-        @yield('content')
-    </main>
-
-
-    <!-- FOOTER -->
-
-    <footer class="customer-footer">
-        <div class="container">
-
-            <div class="row g-4">
-
-                <!-- Brand -->
-                <div class="col-lg-4 col-md-6">
-
-                    <a href="{{ route('customer.home') }}" class="sb-footer-brand">
-                        ZAPCODEX
-                    </a>
-
-                    <span class="sb-footer-tagline">
-                        PATISSERIE &amp; CAF&Eacute;
-                    </span>
-
-                    <p>
-                        A little sweetness makes every moment special.
-                        Discover freshly baked cakes, delicate pastries,
-                        artisan breads and delightful desserts made with love.
-                    </p>
-
-                    <div class="sb-social">
-                        <a href="#" aria-label="Instagram">
-                            <i class="bi bi-instagram"></i>
-                        </a>
-
-                        <a href="#" aria-label="Facebook">
-                            <i class="bi bi-facebook"></i>
-                        </a>
-
-                        <a href="#" aria-label="Pinterest">
-                            <i class="bi bi-pinterest"></i>
-                        </a>
-
-                        <a href="#" aria-label="YouTube">
-                            <i class="bi bi-youtube"></i>
-                        </a>
-                    </div>
-
-                </div>
-
-                <!-- Explore -->
-                <div class="col-lg-2 col-md-6 col-6">
-
-                    <h5>Explore</h5>
-
-                    <ul class="sb-footer-links">
-                        <li>
-                            <a href="{{ route('customer.home') }}">
-                                <i class="bi bi-arrow-right"></i> Home
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="{{ route('customer.categories') }}">
-                                <i class="bi bi-arrow-right"></i> Categories
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="{{ route('customer.products') }}">
-                                <i class="bi bi-arrow-right"></i> Our Products
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="{{ route('customer.about') }}">
-                                <i class="bi bi-arrow-right"></i> About Us
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="{{ route('customer.contact') }}">
-                                <i class="bi bi-arrow-right"></i> Contact
-                            </a>
-                        </li>
-                    </ul>
-
-                </div>
-
-                <!-- Customer Care -->
-                <div class="col-lg-3 col-md-6 col-6">
-
-                    <h5>Customer Care</h5>
-
-                    <ul class="sb-footer-links">
-                        <li>
-                            <a href="{{ route('customer.account') }}">
-                                <i class="bi bi-arrow-right"></i> My Account
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="#">
-                                <i class="bi bi-arrow-right"></i> Track My Order
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="{{ route('customer.cart.index') }}">
-                                <i class="bi bi-arrow-right"></i> Shopping Cart
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="#">
-                                <i class="bi bi-arrow-right"></i> Privacy Policy
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="#">
-                                <i class="bi bi-arrow-right"></i> Terms &amp; Conditions
-                            </a>
-                        </li>
-                    </ul>
-
-                </div>
-
-                <!-- Contact -->
-                <div class="col-lg-3 col-md-6">
-
-                    <h5>Visit Our Bakery</h5>
-
-                    <div class="sb-footer-contact">
-
-                        <p>
-                            <i class="bi bi-geo-alt"></i>
-                            <span>Visit our bakery store for freshly baked delights.</span>
-                        </p>
-
-                        <p>
-                            <i class="bi bi-telephone"></i>
-                            <span>Contact our team for orders and enquiries.</span>
-                        </p>
-
-                        <p>
-                            <i class="bi bi-envelope"></i>
-                            <span>We would love to hear from you.</span>
-                        </p>
-
-                        <p>
-                            <i class="bi bi-clock"></i>
-                            <span>Freshly baked happiness, every day.</span>
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <hr class="sb-footer-divider">
-
-            <p class="sb-copyright">
-                Copyright &copy; {{ date('Y') }}
-                <span>ZAPCODEX Bakery &amp; Cake Shop</span>.
-                Made with <i class="bi bi-heart-fill"></i> for dessert lovers.
-                All rights reserved.
-            </p>
-
+        <div class="collapse navbar-collapse" id="customerNavbar">
+            <ul class="navbar-nav customer-main-links">
+                <li><a class="nav-link {{ request()->routeIs('customer.home') ? 'active' : '' }}" href="{{ route('customer.home') }}">Home</a></li>
+                <li><a class="nav-link {{ request()->routeIs('customer.categories') ? 'active' : '' }}" href="{{ route('customer.categories') }}">Categories</a></li>
+                <li><a class="nav-link {{ request()->routeIs('customer.products') ? 'active' : '' }}" href="{{ route('customer.products') }}">Our Products</a></li>
+                @auth('customer')
+                    <li><a class="nav-link {{ request()->is('custom-cake-booking*') ? 'active' : '' }}" href="{{ url('/custom-cake-booking') }}">Custom Cake Booking</a></li>
+                @endauth
+                <li><a class="nav-link {{ request()->routeIs('customer.about') ? 'active' : '' }}" href="{{ route('customer.about') }}">About Us</a></li>
+                <li><a class="nav-link {{ request()->routeIs('customer.contact') ? 'active' : '' }}" href="{{ route('customer.contact') }}">Contact</a></li>
+            </ul>
         </div>
-    </footer>
+    </div>
+</nav>
 
-    @stack('scripts')
+<main>@yield('content')</main>
 
+<section class="feature-strip">
+    <div class="container wrap">
+        <div class="feature-grid">
+            @foreach([['basket2','Freshly Baked','Made fresh every single day'],['cake2','Custom Cakes','Designed for your celebration'],['truck','Quick Delivery','Straight from our oven to you'],['heart','Made With Love','Quality ingredients, always']] as [$icon, $heading, $text])
+                <div class="feature-item">
+                    <span class="feature-icon"><i class="bi bi-{{ $icon }}"></i></span>
+                    <div><h6>{{ $heading }}</h6><p>{{ $text }}</p></div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+
+<footer class="customer-footer">
+    <div class="container wrap">
+        <div class="row g-4 g-lg-5">
+            <div class="col-lg-4 col-md-6">
+                <a href="{{ route('customer.home') }}" class="sb-footer-brand">ZAPCODEX</a>
+                <p>A little sweetness makes every moment special. Discover freshly baked cakes, delicate pastries, artisan breads and delightful desserts made with love.</p>
+                <div class="sb-social">
+                    <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+                    <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+                    <a href="#" aria-label="Pinterest"><i class="bi bi-pinterest"></i></a>
+                    <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+                </div>
+            </div>
+            <div class="col-lg-2 col-6">
+                <h5>Explore</h5>
+                <ul class="sb-footer-links">
+                    <li><a href="{{ route('customer.home') }}">Home</a></li>
+                    <li><a href="{{ route('customer.categories') }}">Categories</a></li>
+                    <li><a href="{{ route('customer.products') }}">Our Products</a></li>
+                    <li><a href="{{ route('customer.about') }}">About Us</a></li>
+                    <li><a href="{{ route('customer.contact') }}">Contact</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-3 col-6">
+                <h5>Customer Care</h5>
+                <ul class="sb-footer-links">
+                    <li><a href="{{ route('customer.account') }}">My Account</a></li>
+                    <li><a href="{{ Auth::guard('customer')->check() ? route('customer.orders.track.latest') : route('customer.login') }}">Track My Order</a></li>
+                    <li><a href="{{ route('customer.cart.index') }}">Shopping Cart</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms &amp; Conditions</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-3 col-md-6 sb-footer-contact">
+                <h5>Visit Our Bakery</h5>
+                <p><i class="bi bi-geo-alt"></i><span>Visit our bakery store for freshly baked delights.</span></p>
+                <p><i class="bi bi-telephone"></i><span>Contact our team for orders and enquiries.</span></p>
+                <p><i class="bi bi-envelope"></i><span>We would love to hear from you.</span></p>
+                <p><i class="bi bi-clock"></i><span>Freshly baked happiness, every day.</span></p>
+            </div>
+        </div>
+        <p class="sb-copyright">Copyright &copy; {{ date('Y') }} ZAPCODEX Bakery &amp; Cake Shop. All rights reserved.</p>
+    </div>
+</footer>
+
+<button type="button" class="back-to-top" id="backToTop" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const navbar = document.getElementById('customerNavbarWrap');
+    const top = document.getElementById('backToTop');
+    const onScroll = () => {
+        navbar.classList.toggle('is-scrolled', window.scrollY > 30);
+        top.classList.toggle('show', window.scrollY > 400);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    top.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+    const input = document.getElementById('customerProductSearch');
+    const box = document.getElementById('customerSearchSuggestions');
+    const searchUrl = @json(route('customer.products.search'));
+    const productsUrl = @json(route('customer.products'));
+    const fallback = 'https://placehold.co/100x100/FCEEEB/592122?text=Bakery';
+    let timer, controller, active = -1;
+
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[c]));
+    const mark = (text, term) => esc(text).replace(new RegExp('(' + esc(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>');
+    const toggle = open => {
+        box.hidden = !open;
+        input.setAttribute('aria-expanded', open);
+        if (!open) active = -1;
+    };
+    const message = text => {
+        box.innerHTML = '<div class="customer-search-message">' + esc(text) + '</div>';
+        toggle(true);
+    };
+    const render = (products, term) => {
+        if (!products.length) return message('No products found. Try another search.');
+        box.innerHTML = products.map(p => `
+            <a class="customer-search-item" role="option" href="${esc(productsUrl + '?search=' + encodeURIComponent(p.name) + '#product-' + encodeURIComponent(p.id))}">
+                <img src="${esc(p.image || fallback)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='${fallback}'">
+                <span class="customer-search-item-info">
+                    <span class="customer-search-item-name">${mark(p.name, term)}</span>
+                    <span class="customer-search-item-category">${esc(p.category)}</span>
+                </span>
+                <span class="customer-search-item-price">₹${esc(p.price)}</span>
+            </a>`).join('') +
+            `<a class="customer-search-all" href="${esc(productsUrl + '?search=' + encodeURIComponent(term))}">View all results</a>`;
+        active = -1;
+        toggle(true);
+    };
+
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        controller?.abort();
+        const term = input.value.trim();
+        if (term.length < 2) { box.innerHTML = ''; return toggle(false); }
+        timer = setTimeout(async () => {
+            message('Searching products...');
+            controller = new AbortController();
+            try {
+                const res = await fetch(searchUrl + '?search=' + encodeURIComponent(term), {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: controller.signal
+                });
+                if (!res.ok) throw new Error('Search failed');
+                const products = await res.json();
+                if (input.value.trim() === term) render(products, term);
+            } catch (e) {
+                if (e.name !== 'AbortError') message('Unable to search right now. Please try again.');
+            }
+        }, 300);
+    });
+
+    input.addEventListener('keydown', e => {
+        if (box.hidden) return;
+        if (e.key === 'Escape') return toggle(false);
+        const items = box.querySelectorAll('.customer-search-item');
+        if (!items.length) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            active = e.key === 'ArrowDown' ? (active + 1) % items.length : (active <= 0 ? items.length : active) - 1;
+            items.forEach((el, i) => {
+                el.classList.toggle('is-active', i === active);
+                el.setAttribute('aria-selected', i === active);
+            });
+            items[active].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter' && items[active]) {
+            e.preventDefault();
+            window.location.href = items[active].href;
+        }
+    });
+
+    input.form.addEventListener('submit', e => {
+        if (input.value.trim().length < 2) {
+            e.preventDefault();
+            input.focus();
+            message('Please enter at least 2 characters.');
+        }
+    });
+    input.addEventListener('focus', () => {
+        if (input.value.trim().length >= 2 && box.innerHTML) toggle(true);
+    });
+    document.addEventListener('click', e => {
+        if (!e.target.closest('#customerLiveSearch')) toggle(false);
+    });
+});
+</script>
+@stack('scripts')
 </body>
 </html>
-
-
-

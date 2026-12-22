@@ -593,6 +593,10 @@ Route::post('/shop/select-branch', [ShopController::class, 'selectBranch'])
 Route::get('/shop/categories', [ShopController::class, 'categories'])->name('customer.categories');
 
 // Products Page
+// Live Product Search Suggestions
+Route::get('/shop/product-search', [ShopController::class, 'searchSuggestions'])
+    ->name('customer.products.search');
+
 Route::get('/shop/products', [ShopController::class, 'products'])
     ->name('customer.products');
 

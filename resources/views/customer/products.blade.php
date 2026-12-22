@@ -291,7 +291,7 @@
                                 $visibleProductCount++;
                             @endphp
 
-                            <article class="product-card">
+                            <article class="product-card" id="product-{{ $product->id }}">
 
                                 {{-- PRODUCT IMAGE --}}
                                 <div class="product-image-wrapper">

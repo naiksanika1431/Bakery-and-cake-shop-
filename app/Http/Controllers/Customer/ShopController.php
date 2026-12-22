@@ -203,6 +203,13 @@ class ShopController extends Controller
                 $query->where('category_id', $request->category);
             }
 
+            // Customer product search
+            if ($request->filled('search')) {
+                $search = trim($request->input('search'));
+
+                $query->where('name', 'like', '%' . $search . '%');
+            }
+
             $sort = $request->get('sort', 'featured');
 
             if ($sort === 'name') {
@@ -233,7 +240,90 @@ class ShopController extends Controller
             'products'
         ));
     }
+
+    public function searchSuggestions(Request $request)
+    {
+        $search = trim($request->input('search', ''));
+
+        if (mb_strlen($search) < 2) {
+            return response()->json([]);
+        }
+
+        $company = Company::where('company_code', 'DELIGHT')
+            ->where('is_active', true)
+            ->first();
+
+        if (!$company) {
+            return response()->json([]);
+        }
+
+        $selectedBranch = Branch::where('company_id', $company->id)
+            ->where('is_active', true)
+            ->find(session('customer_branch_id'));
+
+        if (!$selectedBranch) {
+            return response()->json([]);
+        }
+
+        $products = Product::with([
+            'category',
+            'productVariants' => function ($query) use ($selectedBranch) {
+                $query->whereHas('branchProducts', function ($branchQuery) use ($selectedBranch) {
+                    $branchQuery->where('branch_id', $selectedBranch->id)
+                        ->where('is_enabled', true)
+                        ->where('is_available', true)
+                        ->where('online_available', true);
+                })->with([
+                    'branchProducts' => function ($branchQuery) use ($selectedBranch) {
+                        $branchQuery->where('branch_id', $selectedBranch->id)
+                            ->where('is_enabled', true)
+                            ->where('is_available', true)
+                            ->where('online_available', true);
+                    }
+                ]);
+            }
+        ])
+            ->where('company_id', $company->id)
+            ->where('status', 'active')
+            ->where('product_type', 'finished_good')
+            ->whereHas('category', function ($query) use ($company) {
+                $query->where('company_id', $company->id)
+                    ->where('status', 'active');
+            })
+            ->whereHas('productVariants.branchProducts', function ($query) use ($selectedBranch) {
+                $query->where('branch_id', $selectedBranch->id)
+                    ->where('is_enabled', true)
+                    ->where('is_available', true)
+                    ->where('online_available', true);
+            })
+            ->where(function ($query) use ($search) {
+                $query->where('name', 'like', '%' . $search . '%')
+                    ->orWhereHas('category', function ($categoryQuery) use ($search) {
+                        $categoryQuery->where('name', 'like', '%' . $search . '%');
+                    });
+            })
+            ->limit(8)
+            ->get();
+
+        return response()->json($products->map(function ($product) {
+            $variant = $product->productVariants->first();
+            $branchProduct = $variant?->branchProducts->first();
+
+            if (!$variant || !$branchProduct) {
+                return null;
+            }
+
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'category' => $product->category->name ?? 'Bakery',
+                'image' => $product->image,
+                'price' => number_format((float) $branchProduct->selling_price, 2),
+            ];
+        })->filter()->values());
+    }
 }
+
 
 
 
