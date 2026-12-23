@@ -1,4 +1,4 @@
-﻿
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -7,6 +7,7 @@ use App\Http\Controllers\Customer\CartController;
 use App\Http\Controllers\Customer\CustomerAuthController;
 use App\Http\Controllers\Customer\CustomerOrderController;
 use App\Http\Controllers\Customer\CustomerCheckoutController;
+use App\Http\Controllers\Customer\RazorpayPaymentController;
 use App\Http\Controllers\Customer\CustomCakeOrderController as CustomerCustomCakeOrderController;
 
 use App\Http\Controllers\Admin\CategoryController;
@@ -557,6 +558,14 @@ Route::middleware('auth:customer')->group(function () {
         ->whereNumber('id')
         ->name('customer.cart.remove');
 
+    // Razorpay Online Payment
+    Route::post('/shop/payment/razorpay/create/{order}', [RazorpayPaymentController::class, 'createOrder'])
+        ->whereNumber('order')
+        ->name('customer.payment.razorpay.create');
+
+    Route::post('/shop/payment/razorpay/verify', [RazorpayPaymentController::class, 'verifyPayment'])
+        ->name('customer.payment.razorpay.verify');
+
     // Customer Checkout
     Route::get('/shop/checkout', [CustomerCheckoutController::class, 'index'])
         ->name('customer.checkout.index');
@@ -627,6 +636,8 @@ Route::get('/shop/contact', function () {
 Route::get('/', function () {
     return redirect()->route('super-admin.dashboard');
 });
+
+
 
 
 

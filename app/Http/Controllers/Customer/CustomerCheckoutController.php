@@ -217,6 +217,19 @@ class CustomerCheckoutController extends Controller
             ]);
         }
 
+        if (
+            $paymentMethod === 'online' &&
+            (
+                !config('services.razorpay.enabled') ||
+                !filled(config('services.razorpay.key')) ||
+                !filled(config('services.razorpay.secret'))
+            )
+        ) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'Online payment is currently unavailable. Please choose Cash on Delivery.',
+            ]);
+        }
+
 
         $company = Company::where('company_code', 'DELIGHT')
             ->where('is_active', true)
@@ -792,10 +805,10 @@ class CustomerCheckoutController extends Controller
          */
         if ($paymentMethod === 'online') {
             return redirect()
-                ->route('customer.orders.index')
+                ->route('customer.orders.show', $order->id)
                 ->with(
-                    'warning',
-                    'Your order has been placed successfully. Online payment is pending and will be available once payment services are configured.'
+                    'success',
+                    'Your order ' . $order->order_number . ' has been placed successfully. Complete your online payment below.'
                 );
         }
 

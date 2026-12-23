@@ -175,10 +175,20 @@
                     </div>
 
                     @if(strtolower($order['payment_method'] ?? '') === 'online' && strtolower($order['payment_status'] ?? '') !== 'paid')
-                        <div class="alert alert-warning mt-2">
-                            <i class="bi bi-info-circle me-1"></i>
-                            Online payment is not configured yet. Your order is recorded as unpaid. Please contact the bakery for payment instructions.
-                        </div>
+                        @if($razorpayEnabled && $pendingRazorpayPayment && $order['balance'] > 0 && !in_array(strtolower($order['order_status'] ?? ''), ['cancelled', 'canceled'], true))
+                            <div class="alert alert-warning mt-2">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Your online payment is pending. Complete your payment securely below.
+                            </div>
+                            <button type="button" id="razorpay-pay-now" class="btn btn-primary w-100 mt-2">
+                                <i class="bi bi-lock-fill me-1"></i> Pay Now
+                            </button>
+                        @else
+                            <div class="alert alert-warning mt-2">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Online payment is currently unavailable. Please contact the bakery for payment assistance.
+                            </div>
+                        @endif
                     @endif
 
                     <div class="price-row">
@@ -740,3 +750,118 @@
 </style>
 @endpush
 
+
+@push('scripts')
+@if(isset($razorpayEnabled) && $razorpayEnabled && isset($pendingRazorpayPayment) && $pendingRazorpayPayment)
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const payButton = document.getElementById('razorpay-pay-now');
+
+    if (!payButton) {
+        return;
+    }
+
+    payButton.addEventListener('click', async function () {
+        if (typeof Razorpay === 'undefined') {
+            alert('Payment service could not be loaded. Please refresh and try again.');
+            return;
+        }
+
+        const originalText = payButton.innerHTML;
+        payButton.disabled = true;
+        payButton.innerHTML = 'Please wait...';
+
+        try {
+            const createResponse = await fetch(
+                @json(route('customer.payment.razorpay.create', ['order' => $orderId])),
+                {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({})
+                }
+            );
+
+            const createData = await createResponse.json();
+
+            if (!createResponse.ok) {
+                throw new Error(createData.message || 'Unable to start payment.');
+            }
+
+            const options = {
+                key: createData.key,
+                amount: createData.amount,
+                currency: createData.currency,
+                name: 'ZAPCODEX Bakery & Cake Shop',
+                description: 'Payment for order ' + createData.order_number,
+                order_id: createData.razorpay_order_id,
+                handler: async function (response) {
+                    try {
+                        const verifyResponse = await fetch(
+                            @json(route('customer.payment.razorpay.verify')),
+                            {
+                                method: 'POST',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_signature: response.razorpay_signature
+                                })
+                            }
+                        );
+
+                        const verifyData = await verifyResponse.json();
+
+                        if (!verifyResponse.ok || !verifyData.success) {
+                            throw new Error(verifyData.message || 'Payment verification failed.');
+                        }
+
+                        window.location.href = verifyData.redirect_url;
+                    } catch (error) {
+                        alert(error.message || 'Payment verification failed. Please contact the bakery if money was deducted.');
+                        payButton.disabled = false;
+                        payButton.innerHTML = originalText;
+                    }
+                },
+                modal: {
+                    ondismiss: function () {
+                        payButton.disabled = false;
+                        payButton.innerHTML = originalText;
+                    }
+                },
+                theme: {
+                    color: '#592122'
+                }
+            };
+
+            const razorpayCheckout = new Razorpay(options);
+
+            razorpayCheckout.on('payment.failed', function (response) {
+                alert(
+                    response.error.description ||
+                    'Payment failed. Please try again.'
+                );
+                payButton.disabled = false;
+                payButton.innerHTML = originalText;
+            });
+
+            razorpayCheckout.open();
+
+        } catch (error) {
+            alert(error.message || 'Unable to start payment. Please try again.');
+            payButton.disabled = false;
+            payButton.innerHTML = originalText;
+        }
+    });
+});
+</script>
+@endif
+@endpush

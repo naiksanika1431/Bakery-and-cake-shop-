@@ -62,7 +62,17 @@ class CustomerOrderController extends Controller
                 ->unique()
                 ->values();
 
-            $expectedDate = $order->expected_completion_at ?? $order->scheduled_at;
+            $pendingRazorpayPayment = $order->payments
+    ->where('payment_method', 'online')
+    ->where('payment_status', 'pending')
+    
+    ->sortByDesc('id')
+    ->first();
+
+$razorpayEnabled = (bool) config('services.razorpay.enabled')
+    && filled(config('services.razorpay.key'))
+    && filled(config('services.razorpay.secret'));
+$expectedDate = $order->expected_completion_at ?? $order->scheduled_at;
 
             $typeLabels = [
                 'delivery' => 'Home Delivery',
@@ -167,7 +177,17 @@ class CustomerOrderController extends Controller
                 );
             });
 
-        $expectedDate = $order->expected_completion_at ?? $order->scheduled_at;
+        $pendingRazorpayPayment = $order->payments
+    ->where('payment_method', 'online')
+    ->where('payment_status', 'pending')
+    
+    ->sortByDesc('id')
+    ->first();
+
+$razorpayEnabled = (bool) config('services.razorpay.enabled')
+    && filled(config('services.razorpay.key'))
+    && filled(config('services.razorpay.secret'));
+$expectedDate = $order->expected_completion_at ?? $order->scheduled_at;
 
         $addressParts = array_filter([
             $order->delivery_address,
@@ -217,6 +237,9 @@ class CustomerOrderController extends Controller
 
         return view('customer.orders.show', [
             'order' => $orderData,
+            'pendingRazorpayPayment' => $pendingRazorpayPayment,
+            'razorpayEnabled' => $razorpayEnabled,
+            'razorpayKey' => $razorpayEnabled ? config('services.razorpay.key') : null,
             'orderId' => $order->id,
         ]);
     }
@@ -228,7 +251,17 @@ class CustomerOrderController extends Controller
     {
         $order = $this->ownedOrder($id);
 
-        $expectedDate = $order->expected_completion_at ?? $order->scheduled_at;
+        $pendingRazorpayPayment = $order->payments
+    ->where('payment_method', 'online')
+    ->where('payment_status', 'pending')
+    
+    ->sortByDesc('id')
+    ->first();
+
+$razorpayEnabled = (bool) config('services.razorpay.enabled')
+    && filled(config('services.razorpay.key'))
+    && filled(config('services.razorpay.secret'));
+$expectedDate = $order->expected_completion_at ?? $order->scheduled_at;
 
         $addressParts = array_filter([
             $order->delivery_address,

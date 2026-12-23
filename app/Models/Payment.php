@@ -17,6 +17,7 @@ class Payment extends Model
         'payment_status',
         'payment_gateway',
         'gateway_transaction_id',
+        'gateway_order_id',
         'gateway_response',
         'refund_amount',
         'refund_reason',
@@ -42,3 +43,4 @@ class Payment extends Model
         return $this->belongsTo(Order::class);
     }
 }
+
