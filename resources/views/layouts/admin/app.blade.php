@@ -1,4 +1,4 @@
-﻿@php
+@php
     $adminUser = auth('web')->user();
     $adminBranch = $adminUser?->branch;
     $adminDisplayName = $adminBranch?->owner_name ?: ($adminUser?->name ?: 'Admin');
@@ -506,12 +506,50 @@
 
             <ul class="navbar-nav ms-auto align-items-center">
 
-                <li class="nav-item">
-                    <a href="#" class="nav-link sb-icon-btn" aria-label="Notifications">
-                        <i class="bi bi-bell"></i>
-                        <span class="sb-dot"></span>
-                    </a>
-                </li>
+                <li class="nav-item dropdown" id="adminNotificationDropdown">
+
+    <a href="#"
+       class="nav-link sb-icon-btn dropdown-toggle"
+       data-bs-toggle="dropdown"
+       aria-expanded="false"
+       aria-label="Notifications">
+
+        <i class="bi bi-bell"></i>
+
+        <span id="adminNotificationBadge"
+              class="badge rounded-pill bg-danger d-none"
+              style="position:absolute;top:0;right:0;font-size:10px;">
+            0
+        </span>
+
+    </a>
+
+    <div class="dropdown-menu dropdown-menu-end shadow border-0 p-0"
+         style="width:360px;max-width:90vw;">
+
+        <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+            <strong style="color:#4a2616;">Notifications</strong>
+            <span id="adminNotificationHeaderCount" class="small text-muted">0 unread</span>
+        </div>
+
+        <div id="adminNotificationList"
+             style="max-height:360px;overflow-y:auto;">
+            <div class="text-center text-muted py-4">
+                Loading notifications...
+            </div>
+        </div>
+
+        <div class="p-2 text-center border-top">
+            <a href="{{ route('admin.notifications.index') }}"
+               class="small text-decoration-none"
+               style="color:#4a2616;">
+                View All Notifications
+            </a>
+        </div>
+
+    </div>
+
+</li>
 
                 <li class="nav-item">
                     <a href="{{ route('admin.profile.edit') }}" class="nav-link sb-profile">
@@ -1116,10 +1154,275 @@
 })();
 </script>
 
+<script>
+(function () {
+    const dropdown = document.getElementById('adminNotificationDropdown');
+
+    if (!dropdown) return;
+
+    const badge = document.getElementById('adminNotificationBadge');
+    const headerCount = document.getElementById('adminNotificationHeaderCount');
+    const list = document.getElementById('adminNotificationList');
+
+    const countUrl = @json(route('admin.notifications.unread-count'));
+    const dropdownUrl = @json(route('admin.notifications.dropdown'));
+
+    let knownNotificationIds = null;
+    let audioContext = null;
+
+    function unlockNotificationAudio() {
+        try {
+            if (!audioContext) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+                if (!AudioContextClass) return;
+
+                audioContext = new AudioContextClass();
+            }
+
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        } catch (error) {
+            console.warn('Notification audio unavailable:', error);
+        }
+    }
+
+    document.addEventListener('pointerdown', unlockNotificationAudio, { once: true });
+    document.addEventListener('keydown', unlockNotificationAudio, { once: true });
+
+    function playNotificationSound() {
+        if (!audioContext || audioContext.state !== 'running') return;
+
+        try {
+            const now = audioContext.currentTime;
+
+            function playTone(frequency, startTime) {
+                const oscillator = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(frequency, startTime);
+
+                gain.gain.setValueAtTime(0.0001, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.15, startTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.18);
+
+                oscillator.connect(gain);
+                gain.connect(audioContext.destination);
+
+                oscillator.start(startTime);
+                oscillator.stop(startTime + 0.2);
+            }
+
+            playTone(880, now);
+            playTone(1175, now + 0.2);
+
+        } catch (error) {
+            console.warn('Notification sound error:', error);
+        }
+    }
+
+    function showNotificationPopup(notification) {
+        let container = document.getElementById('adminLiveNotificationToasts');
+
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'adminLiveNotificationToasts';
+            container.style.cssText = 'position:fixed;top:85px;right:24px;width:360px;max-width:calc(100vw - 32px);z-index:99999;display:flex;flex-direction:column;gap:12px;';
+            document.body.appendChild(container);
+        }
+
+        const toast = document.createElement('div');
+        toast.style.cssText = 'display:flex;align-items:flex-start;gap:12px;background:#fffaf4;border:1px solid #e6cdb5;border-left:5px solid #4a2616;border-radius:12px;padding:16px;box-shadow:0 8px 28px rgba(0,0,0,.18);animation:zapNotificationSlide .3s ease;';
+
+        const link = document.createElement('a');
+        link.href = notification.url || @json(route('admin.notifications.index'));
+        link.style.cssText = 'display:flex;gap:12px;flex:1;min-width:0;text-decoration:none;color:#4a2616;';
+
+        const icon = document.createElement('span');
+        icon.textContent = '🔔';
+        icon.style.cssText = 'font-size:24px;';
+
+        const details = document.createElement('div');
+        details.style.cssText = 'flex:1;min-width:0;';
+
+        const title = document.createElement('div');
+        title.textContent = notification.title || 'New Notification';
+        title.style.cssText = 'font-weight:700;font-size:14px;margin-bottom:5px;color:#4a2616;';
+
+        const message = document.createElement('div');
+        message.textContent = notification.message || 'You have received a new notification.';
+        message.style.cssText = 'font-size:13px;color:#6b625c;overflow-wrap:anywhere;';
+
+        const time = document.createElement('div');
+        time.textContent = 'Just now';
+        time.style.cssText = 'font-size:11px;color:#9a8170;margin-top:7px;';
+
+        details.appendChild(title);
+        details.appendChild(message);
+        details.appendChild(time);
+
+        link.appendChild(icon);
+        link.appendChild(details);
+
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = '×';
+        close.setAttribute('aria-label', 'Close notification');
+        close.style.cssText = 'border:0;background:transparent;color:#806b5d;font-size:22px;cursor:pointer;padding:0 3px;line-height:1;';
+
+        close.addEventListener('click', function () {
+            toast.remove();
+        });
+
+        toast.appendChild(link);
+        toast.appendChild(close);
+        container.appendChild(toast);
+
+        const timer = setTimeout(function () {
+            toast.remove();
+        }, 6000);
+
+        close.addEventListener('click', function () {
+            clearTimeout(timer);
+        });
+    }
+
+    async function loadNotificationCount() {
+        try {
+            const response = await fetch(countUrl, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) return;
+
+            const result = await response.json();
+            const count = Number(result.count || 0);
+
+            badge.textContent = count > 99 ? '99+' : count;
+            badge.classList.toggle('d-none', count === 0);
+            headerCount.textContent = count + ' unread';
+
+        } catch (error) {
+            console.error('Notification count error:', error);
+        }
+    }
+
+    async function loadNotifications() {
+        try {
+            const response = await fetch(dropdownUrl, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) {
+                throw new Error('Unable to load notifications.');
+            }
+
+            const result = await response.json();
+            const notifications = result.notifications || [];
+
+            const currentIds = notifications.map(function (notification) {
+                return String(notification.id);
+            });
+
+            if (knownNotificationIds === null) {
+                knownNotificationIds = new Set(currentIds);
+            } else {
+                const newNotifications = notifications.filter(function (notification) {
+                    return !knownNotificationIds.has(String(notification.id));
+                });
+
+                if (newNotifications.length > 0) {
+                    playNotificationSound();
+
+                    newNotifications.forEach(function (notification) {
+                        showNotificationPopup(notification);
+                    });
+                }
+
+                currentIds.forEach(function (id) {
+                    knownNotificationIds.add(id);
+                });
+            }
+
+            list.innerHTML = '';
+
+            if (notifications.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'text-center text-muted py-4';
+                empty.textContent = 'No notifications yet.';
+                list.appendChild(empty);
+                return;
+            }
+
+            notifications.forEach(function (notification) {
+                const item = document.createElement('a');
+                item.href = notification.url || @json(route('admin.notifications.index'));
+                item.className = 'dropdown-item text-wrap py-3 border-bottom';
+
+                if (!notification.read_at) {
+                    item.style.background = '#f9efe3';
+                }
+
+                const title = document.createElement('div');
+                title.className = 'fw-bold mb-1';
+                title.style.color = '#4a2616';
+                title.textContent = notification.title;
+
+                const message = document.createElement('div');
+                message.className = 'small text-muted';
+                message.textContent = notification.message;
+
+                const date = document.createElement('div');
+                date.className = 'small text-secondary mt-1';
+                date.textContent = notification.created_at;
+
+                item.appendChild(title);
+                item.appendChild(message);
+                item.appendChild(date);
+                list.appendChild(item);
+            });
+
+        } catch (error) {
+            const failed = document.createElement('div');
+            failed.className = 'text-center text-danger py-4';
+            failed.textContent = 'Could not load notifications.';
+            list.appendChild(failed);
+            console.error(error);
+        }
+    }
+
+    dropdown.addEventListener('show.bs.dropdown', function () {
+        loadNotifications();
+        loadNotificationCount();
+    });
+
+    loadNotificationCount();
+    loadNotifications();
+
+    setInterval(function () {
+        loadNotificationCount();
+        loadNotifications();
+    }, 20000);
+
+})();
+</script>
 @stack('scripts')
 
+<style id="zapNotificationPopupStyles">
+@keyframes zapNotificationSlide {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+</style>
 </body>
 </html>
+
+
+
 
 
 

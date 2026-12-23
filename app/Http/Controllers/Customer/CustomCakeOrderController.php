@@ -199,6 +199,22 @@ class CustomCakeOrderController extends Controller
             throw $e;
         }
 
+        /*
+         * Notify admins after successful custom cake order creation.
+         */
+        app(\App\Services\AdminNotificationService::class)->create(
+            companyId: (int) $company->id,
+            branchId: (int) $branch->id,
+            type: 'new_custom_cake_order',
+            title: 'New Custom Cake Order',
+            message: 'Custom cake order ' . $order->order_number . ' has been submitted by ' . $customerAccount->name . '.',
+            data: [
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+            ],
+            subject: $order
+        );
+
         return redirect()
             ->route('customer.custom-cake-orders.create')
             ->with(

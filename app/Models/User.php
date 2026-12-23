@@ -51,6 +51,13 @@ class User extends Authenticatable
         return $this->belongsTo(Role::class);
     }
 
+    public function adminNotifications(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(AdminNotification::class, 'admin_notification_user')
+            ->withPivot(['read_at', 'deleted_at'])
+            ->withTimestamps();
+    }
+
     public function recoveryCodes(): HasMany
     {
         return $this->hasMany(TwoFactorRecoveryCode::class);
@@ -91,3 +98,4 @@ class User extends Authenticatable
             ->exists();
     }
 }
+

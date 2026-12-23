@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\Company;
 use App\Models\CustomerAccount;
 use App\Models\Order;
+use App\Services\AdminNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
@@ -30,12 +33,39 @@ class CustomerAuthController extends Controller
             'terms' => ['accepted'],
         ]);
 
-        CustomerAccount::create([
+        $customerAccount = CustomerAccount::create([
             'name' => $validated['name'],
             'email' => strtolower($validated['email']),
             'phone' => $validated['phone'],
             'password' => $validated['password'],
         ]);
+
+        $company = Company::where('company_code', 'DELIGHT')
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $branchId = session('customer_branch_id');
+
+        $selectedBranch = $branchId
+            ? Branch::query()
+                ->where('company_id', $company->id)
+                ->where('is_active', true)
+                ->find($branchId)
+            : null;
+
+        app(AdminNotificationService::class)->create(
+            companyId: (int) $company->id,
+            branchId: $selectedBranch?->id,
+            type: 'new_customer_registration',
+            title: 'New Customer Registration',
+            message: $customerAccount->name . ' has registered a new website customer account.',
+            data: [
+                'customer_account_id' => $customerAccount->id,
+                'customer_name' => $customerAccount->name,
+                'customer_email' => $customerAccount->email,
+            ],
+            subject: $customerAccount
+        );
 
         return redirect()
             ->route('customer.login')

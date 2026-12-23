@@ -234,16 +234,31 @@ class CustomerCheckoutController extends Controller
                 ->with('error', 'Please select an active branch before checkout.');
         }
 
-        $customerProfile = Customer::where('company_id', $company->id)
-            ->where('customer_account_id', $customerAccount->id)
-            ->where('is_active', true)
-            ->first();
+        $customerProfile = Customer::firstOrCreate(
+            [
+                'company_id' => $company->id,
+                'customer_account_id' => $customerAccount->id,
+            ],
+            [
+                'customer_code' => 'WEB-' . Str::upper(Str::random(8)),
+                'name' => $customerAccount->name,
+                'phone' => $customerAccount->phone,
+                'email' => $customerAccount->email,
+                'is_active' => true,
+            ]
+        );
 
-        if (!$customerProfile) {
+        if (!$customerProfile->is_active) {
             throw ValidationException::withMessages([
-                'checkout' => 'Your customer profile is unavailable. Please contact the bakery.',
+                'checkout' => 'Your customer profile is inactive. Please contact the bakery.',
             ]);
         }
+
+        $customerProfile->update([
+            'name' => $customerAccount->name,
+            'phone' => $customerAccount->phone,
+            'email' => $customerAccount->email,
+        ]);
 
         $order = DB::transaction(function () use (
             $validated,
@@ -574,7 +589,7 @@ class CustomerCheckoutController extends Controller
                 );
 
                 if ($amountAfterDiscountCents < 10000) {
-                    // Below Ã¢â€šÂ¹100: flat Ã¢â€šÂ¹50 replaces the area charge.
+                    // Below ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹100: flat ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹50 replaces the area charge.
                     $deliveryChargeCents = 5000;
                 } else {
                     $deliveryChargeCents = (int) round(
@@ -757,6 +772,22 @@ class CustomerCheckoutController extends Controller
         }, 3);
 
         /*
+         * Send admin notification after successful website order creation.
+         */
+        app(\App\Services\AdminNotificationService::class)->create(
+            companyId: (int) $company->id,
+            branchId: (int) $selectedBranch->id,
+            type: 'new_order',
+            title: 'New Website Order',
+            message: 'Order ' . $order->order_number . ' has been placed successfully.',
+            data: [
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+            ],
+            subject: $order
+        );
+
+        /*
          * Redirect after the transaction has committed.
          */
         if ($paymentMethod === 'online') {
@@ -777,6 +808,7 @@ class CustomerCheckoutController extends Controller
             );
     }
 }
+
 
 
 

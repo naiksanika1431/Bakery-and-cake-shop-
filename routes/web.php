@@ -1,4 +1,4 @@
-
+﻿
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -36,6 +36,7 @@ use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\TwoFactorController;
+use App\Http\Controllers\Admin\AdminNotificationController;
 // ==========================================
 // ADMIN / STAFF AUTHENTICATION
 // ==========================================
@@ -87,6 +88,16 @@ Route::prefix('admin')
 
         // Admin Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+// ADMIN NOTIFICATIONS
+        Route::prefix('notifications')->name('notifications.')->controller(AdminNotificationController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/dropdown', 'dropdown')->name('dropdown');
+            Route::get('/unread-count', 'unreadCount')->name('unread-count');
+            Route::post('/{notification}/read', 'markRead')->whereNumber('notification')->name('read');
+            Route::post('/mark-all-read', 'markAllRead')->name('mark-all-read');
+            Route::delete('/{notification}', 'destroy')->whereNumber('notification')->name('destroy');
+        });
 
         // ADMIN SETTINGS
         Route::get('/settings', [SettingsController::class, 'index'])
@@ -616,6 +627,7 @@ Route::get('/shop/contact', function () {
 Route::get('/', function () {
     return redirect()->route('super-admin.dashboard');
 });
+
 
 
 

@@ -73,6 +73,10 @@ class FinishedGoodsController extends Controller
 
         $stockQuery = clone $baseQuery;
 
+        if ($request->filled('branch_product_id')) {
+            $stockQuery->whereKey((int) $request->branch_product_id);
+        }
+
         if ($request->filled('search')) {
             $search = trim($request->search);
 

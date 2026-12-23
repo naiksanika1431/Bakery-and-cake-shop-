@@ -59,10 +59,12 @@
         'completed' => 'Mark as Completed',
     ];
 
+    $adminBranch = auth('web')->user()?->fresh()?->branch;
+
     $adminPhone = preg_replace(
         '/\D+/',
         '',
-        (string) (auth('web')->user()?->fresh()?->phone ?? '')
+        (string) ($adminBranch?->whatsapp_number ?: $adminBranch?->phone ?: '')
     );
 
     if (strlen($adminPhone) === 10) {
