@@ -69,6 +69,11 @@ Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
 // SUPER ADMIN
 // ==========================================
 
+Route::get('/super-admin/login', [AdminAuthController::class, 'showSuperAdminLogin'])
+    ->name('super-admin.login');
+
+Route::post('/super-admin/login', [AdminAuthController::class, 'superAdminLogin'])
+    ->name('super-admin.login.submit');
 Route::get('/super-admin/dashboard', function () {
     if (auth('web')->user()?->role?->role_code !== 'super_admin') {
         abort(403, 'Only Super Admin can access this page.');
@@ -636,6 +641,8 @@ Route::get('/shop/contact', function () {
 Route::get('/', function () {
     return redirect()->route('super-admin.dashboard');
 });
+
+
 
 
 

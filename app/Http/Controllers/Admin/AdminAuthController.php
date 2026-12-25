@@ -20,6 +20,7 @@ class AdminAuthController extends Controller
     private const PENDING_REMEMBER = 'admin_2fa_remember';
     private const PENDING_INTENDED = 'admin_2fa_intended_url';
     private const PENDING_STARTED = 'admin_2fa_started_at';
+    private const PENDING_LOGIN_TYPE = 'admin_2fa_login_type';
 
     private function clearPendingChallenge(Request $request): void
     {
@@ -28,6 +29,7 @@ class AdminAuthController extends Controller
             self::PENDING_REMEMBER,
             self::PENDING_INTENDED,
             self::PENDING_STARTED,
+            self::PENDING_LOGIN_TYPE,
         ]);
     }
 
@@ -132,12 +134,104 @@ class AdminAuthController extends Controller
         return User::find($userId);
     }
 
+    public function showSuperAdminLogin(Request $request)
+    {
+        if (Auth::guard('web')->check()) {
+            $user = Auth::guard('web')->user();
+
+            if ($user->role?->role_code === 'super_admin') {
+                return redirect()->route('super-admin.dashboard');
+            }
+
+            Auth::guard('web')->logout();
+        }
+
+        if ($request->session()->get(self::PENDING_LOGIN_TYPE) === 'super_admin'
+            && $request->session()->has(self::PENDING_USER)) {
+            return redirect()->route('admin.two-factor.challenge');
+        }
+
+        return view('super-admin.auth.login');
+    }
+
+    public function superAdminLogin(
+        Request $request,
+        GoogleAuthenticatorService $authenticator
+    ) {
+        if (Auth::guard('web')->check()) {
+            $user = Auth::guard('web')->user();
+
+            if ($user->role?->role_code === 'super_admin') {
+                return redirect()->route('super-admin.dashboard');
+            }
+
+            Auth::guard('web')->logout();
+        }
+
+        $this->clearPendingChallenge($request);
+
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = User::where('email', strtolower(trim($credentials['email'])))->first();
+
+        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => 'The email address or password is incorrect.',
+            ]);
+        }
+
+        $user->load('role');
+
+        if (
+            $user->role?->role_code !== 'super_admin' ||
+            !$this->validStaffAccount($user)
+        ) {
+            throw ValidationException::withMessages([
+                'email' => 'Only an active Super Admin account can use this login page.',
+            ]);
+        }
+
+        $remember = $request->boolean('remember');
+        $intendedUrl = route('super-admin.dashboard');
+
+        if ($user->two_factor_enabled_at && $user->two_factor_secret) {
+            $request->session()->regenerate();
+
+            $request->session()->put([
+                self::PENDING_USER => $user->id,
+                self::PENDING_REMEMBER => $remember,
+                self::PENDING_INTENDED => $intendedUrl,
+                self::PENDING_STARTED => now()->timestamp,
+                self::PENDING_LOGIN_TYPE => 'super_admin',
+            ]);
+
+            return redirect()->route('admin.two-factor.challenge');
+        }
+
+        Auth::guard('web')->login($user, $remember);
+
+        $request->session()->regenerate();
+
+        return redirect()->route('super-admin.dashboard');
+    }
     public function showLogin(Request $request)
     {
         if (Auth::guard('web')->check()) {
-            return redirect()->to(
-                $this->dashboardUrl(Auth::guard('web')->user())
-            );
+            $user = Auth::guard('web')->user();
+
+            if ($user->role?->role_code === 'super_admin') {
+                Auth::guard('web')->logout();
+
+                $this->clearPendingChallenge($request);
+
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            } else {
+                return redirect()->to($this->dashboardUrl($user));
+            }
         }
 
         if ($request->session()->has(self::PENDING_USER)) {
@@ -169,6 +263,14 @@ class AdminAuthController extends Controller
         if (!$user || !Hash::check($credentials['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => 'The email address or password is incorrect.',
+            ]);
+        }
+
+        $user->load('role');
+
+        if ($user->role?->role_code === 'super_admin') {
+            throw ValidationException::withMessages([
+                'email' => 'Please use the Super Admin login page.',
             ]);
         }
 
@@ -222,10 +324,14 @@ class AdminAuthController extends Controller
         $user = $this->pendingUser($request);
 
         if (!$user || !$this->validStaffAccount($user)) {
+            $loginRoute = $request->session()->get(self::PENDING_LOGIN_TYPE) === 'super_admin'
+                ? 'super-admin.login'
+                : 'admin.login';
+
             $this->clearPendingChallenge($request);
 
             return redirect()
-                ->route('admin.login')
+                ->route($loginRoute)
                 ->withErrors([
                     'email' => 'Your login session expired. Please sign in again.',
                 ]);
@@ -241,10 +347,14 @@ class AdminAuthController extends Controller
         $user = $this->pendingUser($request);
 
         if (!$user || !$this->validStaffAccount($user)) {
+            $loginRoute = $request->session()->get(self::PENDING_LOGIN_TYPE) === 'super_admin'
+                ? 'super-admin.login'
+                : 'admin.login';
+
             $this->clearPendingChallenge($request);
 
             return redirect()
-                ->route('admin.login')
+                ->route($loginRoute)
                 ->withErrors([
                     'email' => 'Your login session expired. Please sign in again.',
                 ]);
@@ -380,6 +490,10 @@ class AdminAuthController extends Controller
             ->with('success', 'You have been logged out successfully.');
     }
 }
+
+
+
+
 
 
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -113,7 +113,7 @@
     <div class="security-icon">🔐</div>
     <h2>Two-Factor Verification</h2>
     <p class="description">
-        Verify your identity using your authenticator app to securely access your staff account.
+        Verify your identity using your authenticator app to securely access your account.
     </p>
 
     @if(session('success'))
@@ -151,7 +151,8 @@
         Use recovery code instead
     </button>
 
-    <a href="{{ route('admin.login') }}" class="back-link">Return to Login</a>
+    @php($isSuperAdminLogin = session('admin_2fa_login_type') === 'super_admin')
+<a href="{{ $isSuperAdminLogin ? route('super-admin.login') : route('admin.login') }}" class="back-link">Return to Login</a>
 
     <div class="footer">
         &copy; {{ date('Y') }} ZAPCODEX Bakery. All rights reserved.
