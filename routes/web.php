@@ -82,7 +82,93 @@ Route::get('/super-admin/dashboard', function () {
     return view('super-admin.dashboard');
 })->middleware(['auth:web', 'require.admin.2fa'])->name('super-admin.dashboard');
 
+Route::get('/super-admin/branches/dashboard', [
+    \App\Http\Controllers\SuperAdmin\BranchDashboardController::class,
+    'index'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.branches.dashboard');
+Route::get('/super-admin/branches/performance', [
+    \App\Http\Controllers\SuperAdmin\BranchPerformanceController::class,
+    'index'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.branches.performance');
 
+Route::get('/super-admin/branches', [
+    \App\Http\Controllers\SuperAdmin\BranchController::class,
+    'index'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.branches.index');
+
+
+Route::get('/super-admin/users', [
+    \App\Http\Controllers\SuperAdmin\UserController::class,
+    'index'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.users.index');
+
+Route::get('/super-admin/users/create', [
+    \App\Http\Controllers\SuperAdmin\UserController::class,
+    'create'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.users.create');
+
+Route::post('/super-admin/users', [
+    \App\Http\Controllers\SuperAdmin\UserController::class,
+    'store'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.users.store');
+Route::get('/super-admin/users/{id}', [
+    \App\Http\Controllers\SuperAdmin\UserController::class,
+    'show'
+])->whereNumber('id')->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.users.show');
+
+Route::get('/super-admin/users/{id}/edit', [
+    \App\Http\Controllers\SuperAdmin\UserController::class,
+    'edit'
+])->whereNumber('id')->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.users.edit');
+
+Route::put('/super-admin/users/{id}', [
+    \App\Http\Controllers\SuperAdmin\UserController::class,
+    'update'
+])->whereNumber('id')->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.users.update');
+
+Route::delete('/super-admin/users/{id}', [
+    \App\Http\Controllers\SuperAdmin\UserController::class,
+    'destroy'
+])->whereNumber('id')->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.users.destroy');
+
+
+// ==========================================
+// SUPER ADMIN - WEBSITE PROFILE
+// ==========================================
+
+Route::get('/super-admin/website-profile', [
+    \App\Http\Controllers\SuperAdmin\WebsiteProfileController::class,
+    'index'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.website-profile.index');
+
+Route::put('/super-admin/website-profile', [
+    \App\Http\Controllers\SuperAdmin\WebsiteProfileController::class,
+    'update'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.website-profile.update');
+
+Route::post('/super-admin/website-profile/logo', [
+    \App\Http\Controllers\SuperAdmin\WebsiteProfileController::class,
+    'uploadLogo'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.website-profile.logo.upload');
+
+Route::delete('/super-admin/website-profile/logo', [
+    \App\Http\Controllers\SuperAdmin\WebsiteProfileController::class,
+    'removeLogo'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.website-profile.logo.remove');
 // ==========================================
 // BRANCH ADMIN
 // ==========================================
@@ -365,6 +451,7 @@ Route::prefix('supplier-purchases')
 
         Route::resource('employees', EmployeeController::class);
 
+
         // EMPLOYEE PAYMENT MANAGEMENT
         Route::get('/employee-payments', [EmployeePaymentController::class, 'index'])->name('employee-payments.index');
         Route::get('/employee-payments/create', [EmployeePaymentController::class, 'create'])->name('employee-payments.create');
@@ -632,7 +719,22 @@ Route::get('/shop/about', function () {
 
 // Contact Page
 Route::get('/shop/contact', function () {
-    return view('customer.contact');
+    $branchId = session('customer_branch_id');
+    $branch = $branchId ? \App\Models\Branch::find($branchId) : null;
+
+    $companyId = $branch?->company_id;
+
+    if (!$companyId) {
+        $companyId = \App\Models\Company::where('company_code', 'DELIGHT')
+            ->where('is_active', true)
+            ->value('id');
+    }
+
+    $websiteSetting = $companyId
+        ? \App\Models\WebsiteSetting::where('company_id', $companyId)->first()
+        : null;
+
+    return view('customer.contact', compact('websiteSetting'));
 })->name('customer.contact');
 // ==========================================
 // DEFAULT ROUTE
@@ -656,5 +758,45 @@ Route::get('/', function () {
 
 
 
+
+
+
+
+
+Route::get('/super-admin/branches/create', [
+    \App\Http\Controllers\SuperAdmin\BranchController::class,
+    'create'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.branches.create');
+
+Route::post('/super-admin/branches', [
+    \App\Http\Controllers\SuperAdmin\BranchController::class,
+    'store'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.branches.store');
+
+Route::get('/super-admin/branches/{id}/edit', [
+    \App\Http\Controllers\SuperAdmin\BranchController::class,
+    'edit'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.branches.edit');
+
+Route::put('/super-admin/branches/{id}', [
+    \App\Http\Controllers\SuperAdmin\BranchController::class,
+    'update'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.branches.update');
+
+Route::delete('/super-admin/branches/{id}', [
+    \App\Http\Controllers\SuperAdmin\BranchController::class,
+    'destroy'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.branches.destroy');
+
+Route::get('/super-admin/branches/{id}', [
+    \App\Http\Controllers\SuperAdmin\BranchController::class,
+    'show'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.branches.show');
 
 

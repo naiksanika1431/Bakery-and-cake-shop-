@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title', 'Branch Dashboard')
 @section('page-heading', 'Dashboard Overview')
@@ -1018,7 +1018,7 @@
                 <span class="sb-panel-heading-icon"><i class="bi bi-pie-chart-fill"></i></span>
                 <div>
                     <h3>Financial Overview</h3>
-                    <span class="sb-panel-subtitle">Paid orders, product sales and paid expenses</span>
+                    <span class="sb-panel-subtitle">Total paid sales and paid expenses</span>
                 </div>
             </div>
         </div>
@@ -1526,7 +1526,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         if (!total) {
-            pieLegend.innerHTML = '<div class="sb-pie-empty">Paid orders, product sales and paid expenses will appear here.</div>';
+            pieLegend.innerHTML = '<div class="sb-pie-empty">Total paid sales and paid expenses will appear here.</div>';
         }
 
         setTimeout(() => {

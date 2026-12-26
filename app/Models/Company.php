@@ -25,6 +25,11 @@ class Company extends Model
         ];
     }
 
+    public function websiteSetting(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(WebsiteSetting::class);
+    }
+
     public function branches(): HasMany
     {
         return $this->hasMany(Branch::class);

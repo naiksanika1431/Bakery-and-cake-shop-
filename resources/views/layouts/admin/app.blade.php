@@ -900,8 +900,7 @@
         <p>Expenses</p>
     </a>
 </li>
-
-                    <!-- 8. REPORTS & INTEGRATIONS -->
+<!-- 8. REPORTS & INTEGRATIONS -->
 
                     <li class="nav-header">Reports &amp; integrations</li>
 
@@ -1241,7 +1240,7 @@
         link.style.cssText = 'display:flex;gap:12px;flex:1;min-width:0;text-decoration:none;color:#4a2616;';
 
         const icon = document.createElement('span');
-        icon.textContent = '🔔';
+        icon.textContent = 'ðŸ””';
         icon.style.cssText = 'font-size:24px;';
 
         const details = document.createElement('div');
@@ -1268,7 +1267,7 @@
 
         const close = document.createElement('button');
         close.type = 'button';
-        close.textContent = '×';
+        close.textContent = 'Ã—';
         close.setAttribute('aria-label', 'Close notification');
         close.style.cssText = 'border:0;background:transparent;color:#806b5d;font-size:22px;cursor:pointer;padding:0 3px;line-height:1;';
 
@@ -1420,6 +1419,8 @@
 </style>
 </body>
 </html>
+
+
 
 
 

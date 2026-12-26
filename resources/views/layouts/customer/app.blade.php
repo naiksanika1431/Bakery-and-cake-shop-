@@ -1,12 +1,36 @@
+@php
+    $websiteBranch = $customerSelectedBranch ?? collect($customerBranches ?? [])->first();
+    $websiteCompanyId = $websiteBranch?->company_id;
+
+    $websiteSetting = $websiteCompanyId
+        ? \App\Models\WebsiteSetting::where('company_id', $websiteCompanyId)->first()
+        : null;
+
+    $websiteName = $websiteSetting?->website_name ?: 'ZAPCODEX Bakery & Cake Shop';
+    $websiteTitle = $websiteSetting?->website_title ?: $websiteName;
+    $websiteTagline = $websiteSetting?->tagline ?: 'Patisserie & Café';
+    $websiteDescription = $websiteSetting?->meta_description
+        ?: ($websiteSetting?->description ?: 'Discover freshly baked cakes, pastries, desserts and more.');
+    $websiteAddress = implode(', ', array_filter([
+        $websiteSetting?->address,
+        $websiteSetting?->city,
+        $websiteSetting?->state,
+        $websiteSetting?->postal_code,
+        $websiteSetting?->country,
+    ]));
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>@yield('title', 'Home') | ZAPCODEX Bakery &amp; Cake Shop</title>
-<meta name="theme-color" content="#451619">
-<meta name="description" content="Discover freshly baked cakes, pastries, desserts and more at ZAPCODEX Bakery & Cake Shop.">
+<title>@yield('title', 'Home') | {{ $websiteTitle }}</title>
+<meta name="theme-color" content="{{ $websiteSetting?->primary_color ?: '#451619' }}">
+@if($websiteSetting?->favicon)
+    <link rel="icon" type="image/png" href="{{ asset('storage/'.$websiteSetting->favicon) }}?v={{ $websiteSetting->updated_at?->timestamp }}">
+@endif
+<meta name="description" content="{{ $websiteDescription }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -14,9 +38,9 @@
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 <style>
 :root{
-  --pink-bg:#FDF5F3;--pink-light:#FCEFE9;--pink-soft:#F8E3DF;--pink-card:#FFFBFA;
+  --pink-bg:{{ $websiteSetting?->background_color ?: '#FDF5F3' }};--pink-light:{{ $websiteSetting?->secondary_color ?: '#FCEFE9' }};--pink-soft:#F8E3DF;--pink-card:#FFFBFA;
   --pink-border:#EDD8D4;--pink-shadow:#E5C0BA;
-  --wine:#672528;--wine-dark:#451619;--wine-light:#8A3B3E;
+  --wine:{{ $websiteSetting?->primary_color ?: '#672528' }};--wine-dark:{{ $websiteSetting?->primary_color ?: '#451619' }};--wine-light:#8A3B3E;
   --gold:#E8BD7A;--gold-dark:#C99A55;--ink:#271518;--muted:#7D6764;--white:#fff;
   --font-heading:'Fraunces',Georgia,serif;--font-body:'DM Sans',system-ui,sans-serif;--font-elegant:'Fraunces',Georgia,serif;
   --ease:cubic-bezier(.22,.61,.36,1);
@@ -193,8 +217,18 @@ main .form-control:focus,main .form-select:focus{border-color:var(--wine);box-sh
     <div class="container wrap">
         <div class="customer-nav-top">
             <a class="customer-brand" href="{{ route('customer.home') }}">
-                <span class="brand-flower"><i class="bi bi-flower1"></i></span>
-                <span><span class="brand-name">ZAPCODEX</span><span class="brand-tagline">Patisserie &amp; Café</span></span>
+                @if($websiteSetting?->logo)
+    <img src="{{ asset('storage/'.$websiteSetting->logo) }}"
+         alt="{{ $websiteName }}"
+         class="brand-logo"
+         style="width:48px;height:48px;object-fit:cover;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 0 3px var(--pink-card);">
+@else
+    <span class="brand-flower"><i class="bi bi-flower1"></i></span>
+@endif
+<span>
+    <span class="brand-name">{{ $websiteName }}</span>
+    <span class="brand-tagline">{{ $websiteTagline }}</span>
+</span>
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#customerNavbar" aria-controls="customerNavbar" aria-expanded="false" aria-label="Toggle navigation">
                 <i class="bi bi-list"></i> Menu
@@ -295,13 +329,13 @@ main .form-control:focus,main .form-select:focus{border-color:var(--wine);box-sh
     <div class="container wrap">
         <div class="row g-4 g-lg-5">
             <div class="col-lg-4 col-md-6">
-                <a href="{{ route('customer.home') }}" class="sb-footer-brand">ZAPCODEX</a>
-                <p>A little sweetness makes every moment special. Discover freshly baked cakes, delicate pastries, artisan breads and delightful desserts made with love.</p>
+                <a href="{{ route('customer.home') }}" class="sb-footer-brand">{{ $websiteSetting?->website_name ?: 'ZAPCODEX' }}</a>
+                <p>{{ $websiteSetting?->description ?: 'A little sweetness makes every moment special. Discover freshly baked cakes, delicate pastries and delightful desserts made with love.' }}</p>
                 <div class="sb-social">
-                    <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-                    <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+                    <a href="{{ $websiteSetting?->instagram_url ?: '#' }}" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+                    <a href="{{ $websiteSetting?->facebook_url ?: '#' }}" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
                     <a href="#" aria-label="Pinterest"><i class="bi bi-pinterest"></i></a>
-                    <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+                    <a href="{{ $websiteSetting?->youtube_url ?: '#' }}" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
                 </div>
             </div>
             <div class="col-lg-2 col-6">
@@ -326,13 +360,13 @@ main .form-control:focus,main .form-select:focus{border-color:var(--wine);box-sh
             </div>
             <div class="col-lg-3 col-md-6 sb-footer-contact">
                 <h5>Visit Our Bakery</h5>
-                <p><i class="bi bi-geo-alt"></i><span>Visit our bakery store for freshly baked delights.</span></p>
-                <p><i class="bi bi-telephone"></i><span>Contact our team for orders and enquiries.</span></p>
-                <p><i class="bi bi-envelope"></i><span>We would love to hear from you.</span></p>
+                @if($websiteAddress)<p><i class="bi bi-geo-alt"></i><span>{{ $websiteAddress }}</span></p>@endif
+                @if($websiteSetting?->contact_phone)<p><i class="bi bi-telephone"></i><span>{{ $websiteSetting->contact_phone }}</span></p>@endif
+                @if($websiteSetting?->contact_email)<p><i class="bi bi-envelope"></i><span>{{ $websiteSetting->contact_email }}</span></p>@endif
                 <p><i class="bi bi-clock"></i><span>Freshly baked happiness, every day.</span></p>
             </div>
         </div>
-        <p class="sb-copyright">Copyright &copy; {{ date('Y') }} ZAPCODEX Bakery &amp; Cake Shop. All rights reserved.</p>
+        <p class="sb-copyright">Copyright &copy; {{ date('Y') }} {{ $websiteName }}. All rights reserved.</p>
     </div>
 </footer>
 

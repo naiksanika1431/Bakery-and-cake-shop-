@@ -797,9 +797,7 @@
 
                             <div>
                                 <h6>Our Address</h6>
-                                <p>
-                                    Add Your Bakery Address Here
-                                </p>
+                                <p>{{ $websiteSetting?->address ? $websiteSetting->address : 'Address not available' }}{{ $websiteSetting?->city ? ', ' . $websiteSetting->city : '' }}{{ $websiteSetting?->state ? ', ' . $websiteSetting->state : '' }}{{ $websiteSetting?->postal_code ? ' - ' . $websiteSetting->postal_code : '' }}{{ $websiteSetting?->country ? ', ' . $websiteSetting->country : '' }}</p>
                             </div>
                         </div>
 
@@ -812,9 +810,7 @@
                             <div>
                                 <h6>Phone Number</h6>
                                 <p>
-                                    <a href="tel:+91XXXXXXXXXX">
-                                        +91 XXXXX XXXXX
-                                    </a>
+                                    <a href="tel:{{ $websiteSetting?->contact_phone }}">{{ $websiteSetting?->contact_phone ?: 'Phone number not available' }}</a>
                                 </p>
                             </div>
                         </div>
@@ -828,9 +824,7 @@
                             <div>
                                 <h6>Email Address</h6>
                                 <p>
-                                    <a href="mailto:info@zapcodexbakery.com">
-                                        info@zapcodexbakery.com
-                                    </a>
+                                    <a href="mailto:{{ $websiteSetting?->contact_email }}">{{ $websiteSetting?->contact_email ?: 'Email not available' }}</a>
                                 </p>
                             </div>
                         </div>
@@ -873,7 +867,7 @@
                                     <i class="bi bi-whatsapp"></i>
                                 </a>
 
-                                <a href="mailto:info@zapcodexbakery.com"
+                                <a href="mailto:{{ $websiteSetting?->contact_email }}"
                                    class="cp-social-link"
                                    aria-label="Email">
                                     <i class="bi bi-envelope-fill"></i>
