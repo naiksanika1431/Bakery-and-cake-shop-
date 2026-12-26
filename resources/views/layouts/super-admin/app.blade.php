@@ -659,7 +659,8 @@ $websiteMenuActive = request()->routeIs('super-admin.website-profile.*');
 
                             <!-- Website Users -->
                             <li class="nav-item">
-                                <a href="#" class="nav-link">
+                                <a href="{{ route('super-admin.website-users.index') }}"
+                                   class="nav-link {{ request()->routeIs('super-admin.website-users.*') ? 'active' : '' }}">
                                     <i class="nav-icon bi bi-people"></i>
                                     <p>Website Users</p>
                                 </a>

@@ -143,6 +143,28 @@ Route::delete('/super-admin/users/{id}', [
 
 
 // ==========================================
+// ==========================================
+// SUPER ADMIN - WEBSITE USERS
+// ==========================================
+
+Route::get('/super-admin/website-users', [
+    \App\Http\Controllers\SuperAdmin\WebsiteUserController::class,
+    'index'
+])->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.website-users.index');
+
+Route::get('/super-admin/website-users/{branch}', [
+    \App\Http\Controllers\SuperAdmin\WebsiteUserController::class,
+    'branchUsers'
+])->whereNumber('branch')->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.website-users.branch');
+
+Route::get('/super-admin/website-users/{branch}/customers/{customer}', [
+    \App\Http\Controllers\SuperAdmin\WebsiteUserController::class,
+    'show'
+])->whereNumber('branch')->whereNumber('customer')
+  ->middleware(['auth:web', 'require.admin.2fa'])
+  ->name('super-admin.website-users.show');
 // SUPER ADMIN - WEBSITE PROFILE
 // ==========================================
 

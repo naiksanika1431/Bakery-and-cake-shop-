@@ -25,6 +25,10 @@ class CustomerAuthController extends Controller
 
     public function register(Request $request)
     {
+        $company = Company::where('company_code', 'DELIGHT')
+            ->where('is_active', true)
+            ->firstOrFail();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:customer_accounts,email'],
@@ -32,17 +36,6 @@ class CustomerAuthController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
             'terms' => ['accepted'],
         ]);
-
-        $customerAccount = CustomerAccount::create([
-            'name' => $validated['name'],
-            'email' => strtolower($validated['email']),
-            'phone' => $validated['phone'],
-            'password' => $validated['password'],
-        ]);
-
-        $company = Company::where('company_code', 'DELIGHT')
-            ->where('is_active', true)
-            ->firstOrFail();
 
         $branchId = session('customer_branch_id');
 
@@ -53,9 +46,25 @@ class CustomerAuthController extends Controller
                 ->find($branchId)
             : null;
 
+        if (!$selectedBranch) {
+            return redirect()
+                ->route('customer.register')
+                ->withErrors([
+                    'branch' => 'Please select an active branch before creating your account.',
+                ]);
+        }
+
+        $customerAccount = CustomerAccount::create([
+            'name' => $validated['name'],
+            'email' => strtolower($validated['email']),
+            'phone' => $validated['phone'],
+            'password' => $validated['password'],
+            'branch_id' => $selectedBranch->id,
+        ]);
+
         app(AdminNotificationService::class)->create(
             companyId: (int) $company->id,
-            branchId: $selectedBranch?->id,
+            branchId: $selectedBranch->id,
             type: 'new_customer_registration',
             title: 'New Customer Registration',
             message: $customerAccount->name . ' has registered a new website customer account.',
@@ -71,7 +80,6 @@ class CustomerAuthController extends Controller
             ->route('customer.login')
             ->with('success', 'Your account has been created successfully. Please log in.');
     }
-
     public function showLogin()
     {
         if (Auth::guard('customer')->check()) {
